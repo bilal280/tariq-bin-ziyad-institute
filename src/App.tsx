@@ -9,6 +9,7 @@ import TeacherDashboard from "./pages/TeacherDashboard";
 import QuickDataEntry from "./pages/QuickDataEntry";
 import TeacherStudents from "./pages/TeacherStudents";
 import TeacherExamRecords from "./pages/TeacherExamRecords";
+import ShariaExamManagement from "./pages/ShariaExamManagement";
 
 import Login from "./pages/Login";
 import PublicHome from "./pages/PublicHome";
@@ -28,6 +29,7 @@ import AdminPointsManagement from "./pages/AdminPointsManagement";
 import AdminPointsRecords from "./pages/AdminPointsRecords";
 import AdminStudentRecords from "./pages/AdminStudentRecords";
 import AdminExamRecords from "./pages/AdminExamRecords";
+import AdminShariaExamRecords from "./pages/AdminShariaExamRecords";
 import AdminAttendance from "./pages/AdminAttendance";
 import MonthlyReview from "./pages/MonthlyReview";
 import DiscontinuedStudents from "./pages/DiscontinuedStudents";
@@ -73,6 +75,7 @@ const App = () => (
           <Route path="/teacher/exams" element={<ExamManagement />} />
           <Route path="/teacher/exam-queue" element={<Navigate to="/examiner" replace />} />
           <Route path="/teacher/exam-records" element={<TeacherExamRecords />} />
+          <Route path="/teacher/sharia-exams" element={<ShariaExamManagement />} />
           <Route path="/teacher/parental-birr" element={<MonthlyReview />} />
           <Route path="/teacher/monthly-review" element={<MonthlyReview />} />
           <Route path="/examiner" element={<ExamManagement />} />
@@ -88,6 +91,7 @@ const App = () => (
           <Route path="/admin/attendance" element={<AdminAttendance />} />
           <Route path="/admin/records" element={<AdminStudentRecords />} />
           <Route path="/admin/exam-records" element={<AdminExamRecords />} />
+          <Route path="/admin/sharia-exam-records" element={<AdminShariaExamRecords />} />
           <Route path="/admin/maintenance" element={<MaintenanceControl />} />
           <Route path="/admin/discontinued-students" element={<DiscontinuedStudents />} />
           <Route path="/admin/monthly-summary" element={<AdminMonthlySummary />} />

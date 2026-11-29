@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BookOpen, Save, UserSearch, Download, Trash2, Edit, X, Search, Filter, Send, Clock3, Play, Check, ListOrdered, RefreshCw } from "lucide-react";
 import { ExamDefinition, ExamProgressRecord, getExamDisplayName, getNextExam } from "@/lib/examProgression";
+import { canTakeQuranStage } from "@/lib/shariaChecks";
+import { SHARIA_PASS_MARK, getShariaSubject, calculateShariaGrade } from "@/lib/shariaConstants";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -106,7 +108,9 @@ const ExamManagement = () => {
   const [manualInitialExam, setManualInitialExam] = useState(false);
   const [manualSection, setManualSection] = useState("");
   const [examQueue, setExamQueue] = useState<QueueExam[]>([]);
+  const [shariaExamQueue, setShariaExamQueue] = useState<any[]>([]);
   const [selectedQueueExam, setSelectedQueueExam] = useState<QueueExam | null>(null);
+  const [selectedShariaExam, setSelectedShariaExam] = useState<any | null>(null);
   const [loadingQueue, setLoadingQueue] = useState(false);
   
   // حقول مشتركة
@@ -199,6 +203,15 @@ const ExamManagement = () => {
       setGrade("");
     }
   }, [examScore, selectedStudentLevel, tamhidiStage]);
+
+  // تحديث التقدير تلقائياً للمواد الشرعية
+  useEffect(() => {
+    if (examScore && selectedShariaExam && activeTab === "sharia-queue") {
+      const score = parseFloat(examScore);
+      const calculatedGrade = calculateShariaGrade(score);
+      setGrade(calculatedGrade);
+    }
+  }, [examScore, selectedShariaExam, activeTab]);
   const [loadingExams, setLoadingExams] = useState(false);
   const [filterCircleId, setFilterCircleId] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
@@ -236,6 +249,8 @@ const ExamManagement = () => {
 
   const fetchExamQueue = useCallback(async (showLoading = true) => {
     if (showLoading) setLoadingQueue(true);
+    
+    // جلب اختبارات القرآن
     const { data, error } = await supabase
       .from("student_exams")
       .select("*, students(name, level, circle_id, circles(name))")
@@ -248,6 +263,20 @@ const ExamManagement = () => {
     } else {
       setExamQueue((data || []) as QueueExam[]);
     }
+    
+    // جلب اختبارات المواد الشرعية
+    const { data: shariaData, error: shariaError } = await supabase
+      .from("student_sharia_exams")
+      .select("*, students(name, level, circles(name))")
+      .in("exam_status", ["queued", "in_progress"])
+      .order("created_at", { ascending: true });
+
+    if (shariaError) {
+      console.error("Error fetching sharia exam queue:", shariaError);
+    } else {
+      setShariaExamQueue(shariaData || []);
+    }
+    
     if (showLoading) setLoadingQueue(false);
   }, [toast]);
 
@@ -449,12 +478,32 @@ const ExamManagement = () => {
         return;
       }
       if (activeExams?.length) {
-        toast({ title: "لدى الطالب اختبار مفتوح", description: "أنه الاختبار الموجود في قائمة الانتظار قبل إرسال اختبار آخر", variant: "destructive" });
+        toast({ title: "لدى الطالب اختبار مفتوح", description: "أنهِ الاختبار الموجود في قائمة الانتظار قبل إرسال اختبار آخر", variant: "destructive" });
         return;
       }
 
       const history = (data || []) as ExamProgressRecord[];
       const nextExam = getNextExam(student.level, history);
+      
+      // ✅ التحقق من المواد الشرعية (فقط لطلاب التلاوة)
+      if (student.level === 'تلاوة' && nextExam?.stageName) {
+        const shariaCheck = await canTakeQuranStage(student.id, nextExam.stageName, student.level);
+        
+        if (!shariaCheck.allowed) {
+          const missingSubjectsText = shariaCheck.missingSubjects
+            .map(s => `• ${s.displayName}`)
+            .join('\n');
+          
+          toast({
+            title: "⚠️ متطلبات شرعية غير مكتملة",
+            description: `يجب أن ينجح الطالب في المواد التالية قبل اختبار مرحلة ${nextExam.stageName}:\n\n${missingSubjectsText}\n\nعلامة النجاح: ${SHARIA_PASS_MARK}`,
+            variant: "destructive",
+            duration: 8000
+          });
+          return;
+        }
+      }
+      
       setSelectedStudentLevel(student.level);
       setStudentName(student.name);
       setStudentExamHistory(history);
@@ -736,12 +785,117 @@ const ExamManagement = () => {
       .maybeSingle();
 
     if (error || !data) {
-      toast({ title: "تعذر إعادة الطالب إلى الطابور", description: error?.message || "تحقق من اتصالك ثم حاول مجددًا", variant: "destructive" });
+      toast({ title: "تعذر إعادة الطالب إلى الدور", description: error?.message || "تحقق من اتصالك ثم حاول مجددًا", variant: "destructive" });
       return;
     }
 
     setSelectedQueueExam(null);
     await fetchExamQueue();
+  };
+
+  // دوال المواد الشرعية
+  const selectShariaExam = async (exam: any) => {
+    if (!resultLabExaminerId) {
+      toast({ title: "تنبيه", description: "يرجى اختيار اسم المختبِر أولاً", variant: "destructive" });
+      return;
+    }
+
+    if (exam.exam_status === 'in_progress' && exam.lab_examiner_id !== resultLabExaminerId) {
+      toast({ title: "اختبار قيد التنفيذ", description: "هذا الاختبار يتم تسجيله من مختبر آخر", variant: "destructive" });
+      return;
+    }
+
+    if (exam.exam_status === 'queued') {
+      const labExaminer = labExaminers.find(e => e.id === resultLabExaminerId);
+      
+      const { error } = await supabase
+        .from('student_sharia_exams')
+        .update({
+          exam_status: 'in_progress',
+          lab_examiner_id: resultLabExaminerId,
+          lab_examiner_name: labExaminer?.name
+        })
+        .eq('id', exam.id)
+        .eq('exam_status', 'queued');
+
+      if (error) {
+        toast({ title: "خطأ", description: "فشل في بدء الاختبار", variant: "destructive" });
+        return;
+      }
+
+      exam.exam_status = 'in_progress';
+      exam.lab_examiner_id = resultLabExaminerId;
+      exam.lab_examiner_name = labExaminer?.name || null;
+    }
+
+    setSelectedShariaExam(exam);
+    setExamScore("");
+    setGrade("");
+    setNotes("");
+  };
+
+  const releaseShariaExam = async () => {
+    if (!selectedShariaExam) return;
+
+    const { error } = await supabase
+      .from('student_sharia_exams')
+      .update({ exam_status: 'queued', lab_examiner_id: null, lab_examiner_name: null })
+      .eq('id', selectedShariaExam.id)
+      .eq('exam_status', 'in_progress')
+      .eq('lab_examiner_id', resultLabExaminerId);
+
+    if (error) {
+      toast({ title: "خطأ", description: "فشل في إعادة الاختبار", variant: "destructive" });
+      return;
+    }
+
+    setSelectedShariaExam(null);
+    await fetchExamQueue();
+  };
+
+  const saveShariaResult = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!selectedShariaExam || !examScore || !grade) {
+      toast({ title: "خطأ", description: "يرجى إدخال العلامة", variant: "destructive" });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const calculatedGrade = calculateShariaGrade(parseFloat(examScore));
+      
+      const { error } = await supabase
+        .from('student_sharia_exams')
+        .update({
+          exam_status: 'completed',
+          score: parseFloat(examScore),
+          grade: calculatedGrade,
+          notes
+        })
+        .eq('id', selectedShariaExam.id);
+
+      if (error) throw error;
+
+      const subjectInfo = getShariaSubject(selectedShariaExam.subject_id);
+      toast({
+        title: "تم حفظ النتيجة",
+        description: `${selectedShariaExam.students?.name} - ${subjectInfo?.displayName}: ${calculatedGrade}`,
+      });
+
+      setSelectedShariaExam(null);
+      setExamScore("");
+      setGrade("");
+      setNotes("");
+      await fetchExamQueue();
+
+    } catch (error) {
+      console.error('Error saving result:', error);
+      toast({ title: "خطأ", description: "فشل في حفظ النتيجة", variant: "destructive" });
+    } finally {
+      setLoading(false);
+    }
   };
 
   const saveQueueResult = async (event: React.FormEvent) => {
@@ -803,17 +957,20 @@ const ExamManagement = () => {
           <div className="islamic-card p-6 mb-8 text-center fade-in-up">
             <BookOpen className="w-12 h-12 text-primary mx-auto mb-4" />
             <h1 className="text-3xl font-bold text-primary mb-2">
-              {isExaminerView ? "طابور المختبر" : "إرسال الطلاب للاختبار"}
+              {isExaminerView ?  "دور الاختبار" : "إرسال الطلاب للاختبار"}
             </h1>
             <p className="text-muted-foreground">
-              {isExaminerView ? "اختر طالبًا من الطابور، ثم سجل اسمك عند تسجيل النتيجة" : "إرسال طلاب حلقاتك إلى طابور الاختبار"}
+              {isExaminerView ? "اختر طالبًا من الدور ، ثم سجل اسمك عند تسجيل النتيجة" : "إرسال طلاب حلقاتك إلى دور الاختبار"}
             </p>
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="space-y-6">
-            <TabsList className="grid w-full grid-cols-1">
+            <TabsList className={`grid w-full ${isExaminerView ? 'grid-cols-2' : 'grid-cols-1'}`}>
               {isExaminerView ? (
-                <TabsTrigger value="queue">طابور الاختبارات</TabsTrigger>
+                <>
+                  <TabsTrigger value="queue">دور اختبارات القرآن</TabsTrigger>
+                  <TabsTrigger value="sharia-queue">دور المواد الشرعية</TabsTrigger>
+                </>
               ) : (
                 <TabsTrigger value="new">إرسال طالب للاختبار</TabsTrigger>
               )}
@@ -1219,7 +1376,7 @@ const ExamManagement = () => {
                           disabled={loading || !recommendedExam}
                         >
                           <Save className="w-4 h-4 ml-2" />
-                          {loading ? "جارٍ الإرسال..." : "إرسال الاختبار إلى الطابور"}
+                          {loading ? "جارٍ الإرسال..." : "إرسال الاختبار إلى الدور"}
                         </Button>
                       </div>
                     </form>
@@ -1287,7 +1444,7 @@ const ExamManagement = () => {
                   <CardHeader className="pb-3">
                     <div className="flex items-center justify-between gap-2">
                       <CardTitle className="text-right">تسجيل النتيجة</CardTitle>
-                    {selectedQueueExam && <Button type="button" variant="outline" size="sm" onClick={releaseQueueExam}><X className="ml-1 h-4 w-4" />إعادة إلى الطابور</Button>}
+                    {selectedQueueExam && <Button type="button" variant="outline" size="sm" onClick={releaseQueueExam}><X className="ml-1 h-4 w-4" />إعادة إلى الدور</Button>}
                     </div>
                   </CardHeader>
                   <CardContent>
@@ -1511,6 +1668,158 @@ const ExamManagement = () => {
                   </div>
                 </CardContent>
               </Card>
+            </TabsContent>}
+
+            {/* Tab اختبارات المواد الشرعية */}
+            {isExaminerView && <TabsContent value="sharia-queue" className="space-y-4">
+              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
+                {/* قائمة انتظار المواد الشرعية */}
+                <Card className={selectedShariaExam ? "order-2 lg:order-1" : "order-1"}>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-3">
+                      <CardTitle className="text-right">قائمة انتظار المواد الشرعية</CardTitle>
+                      <div className="flex items-center gap-2">
+                        <span className="rounded-md bg-muted px-3 py-1 text-sm font-semibold">{shariaExamQueue.length} اختبار</span>
+                        <Button type="button" variant="outline" size="icon" onClick={() => fetchExamQueue(true)}>
+                          <RefreshCw className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {loadingQueue ? (
+                      <p className="py-8 text-center text-muted-foreground">جارٍ التحميل...</p>
+                    ) : shariaExamQueue.length === 0 ? (
+                      <div className="py-10 text-center text-muted-foreground">
+                        <ListOrdered className="mx-auto mb-3 h-8 w-8" />
+                        لا توجد اختبارات مواد شرعية بالانتظار
+                      </div>
+                    ) : (
+                      shariaExamQueue.map((exam, index) => {
+                        const subjectInfo = getShariaSubject(exam.subject_id);
+                        const isDisabled =
+                          !resultLabExaminerId ||
+                          (!!selectedShariaExam && selectedShariaExam.id !== exam.id) ||
+                          (exam.exam_status === "in_progress" && exam.lab_examiner_id !== resultLabExaminerId);
+
+                        return (
+                          <button
+                            key={exam.id}
+                            type="button"
+                            onClick={() => selectShariaExam(exam)}
+                            disabled={isDisabled}
+                            className={`w-full rounded-lg border p-4 text-right transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+                              selectedShariaExam?.id === exam.id
+                                ? "border-blue-500 bg-blue-50"
+                                : "bg-background enabled:hover:border-blue-300 enabled:hover:bg-blue-50/50"
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex min-w-0 items-start gap-3">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                                  {index + 1}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate font-bold">{exam.students?.name || "طالب غير محدد"}</p>
+                                  <p className="mt-1 text-sm font-semibold text-blue-600">
+                                    {subjectInfo?.displayName || exam.subject_id}
+                                  </p>
+                                </div>
+                              </div>
+                              <span
+                                className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${
+                                  exam.exam_status === "in_progress"
+                                    ? "bg-amber-100 text-amber-800"
+                                    : "bg-sky-100 text-sky-800"
+                                }`}
+                              >
+                                {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
+                              </span>
+                            </div>
+                            <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                              <span>الحلقة: {exam.students?.circles?.name || "غير محددة"}</span>
+                              <span>الأستاذ: {exam.teacher_name || "غير محدد"}</span>
+                              <span>المختبر: {exam.exam_status === "in_progress" ? exam.lab_examiner_name || "غير محدد" : "متاح"}</span>
+                              <span>المحاولة: {exam.attempt_number}</span>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* نموذج تسجيل النتيجة */}
+                <Card className={`self-start ${selectedShariaExam ? "order-1 lg:order-2" : "order-2"}`}>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <CardTitle className="text-right">تسجيل النتيجة</CardTitle>
+                      {selectedShariaExam && (
+                        <Button type="button" variant="outline" size="sm" onClick={releaseShariaExam}>
+                          <X className="ml-1 h-4 w-4" />
+                          إعادة إلى الدور
+                        </Button>
+                      )}
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    {!selectedShariaExam && (
+                      <div className="py-10 text-center text-sm text-muted-foreground">
+                        <Play className="mx-auto mb-3 h-8 w-8" />
+                        اختر طالبًا من القائمة لبدء الاختبار
+                      </div>
+                    )}
+                    {selectedShariaExam && (
+                      <form onSubmit={saveShariaResult} className="space-y-4">
+                        <div className="rounded-lg bg-blue-50 border border-blue-200 p-3 text-right">
+                          <p className="font-bold text-blue-900">{selectedShariaExam.students?.name}</p>
+                          <p className="text-sm text-blue-700">
+                            {getShariaSubject(selectedShariaExam.subject_id)?.displayName}
+                          </p>
+                          <p className="text-xs text-blue-600 mt-1">
+                            {selectedShariaExam.students?.circles?.name} · المحاولة {selectedShariaExam.attempt_number}
+                          </p>
+                        </div>
+
+                        <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm">
+                          <p className="font-semibold text-blue-900 mb-1">📊 علامة النجاح: 90</p>
+                          <p className="text-xs text-blue-700">• ناجح: 90 فما فوق</p>
+                          <p className="text-xs text-blue-700">• راسب: أقل من 90</p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="space-y-2">
+                            <Label>العلامة من 100</Label>
+                            <Input
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="0.5"
+                              value={examScore}
+                              onChange={(e) => setExamScore(e.target.value)}
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label>التقدير</Label>
+                            <Input value={grade} readOnly className="bg-muted" />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label>ملاحظات</Label>
+                          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} />
+                        </div>
+
+                        <Button type="submit" className="min-h-12 w-full bg-blue-600 hover:bg-blue-700" disabled={loading || !grade}>
+                          <Check className="ml-2 h-4 w-4" />
+                          {loading ? "جارٍ حفظ النتيجة..." : "حفظ النتيجة وإنهاء الاختبار"}
+                        </Button>
+                      </form>
+                    )}
+                  </CardContent>
+                </Card>
+              </div>
             </TabsContent>}
           </Tabs>
 

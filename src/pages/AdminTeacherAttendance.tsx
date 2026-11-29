@@ -43,6 +43,7 @@ interface MonthlyReport {
   lateMinutes: number;
   absentDays: number;
   unexcusedDays: number;
+  cohort: number;
 }
 
 const cohorts: Cohort[] = [
@@ -259,9 +260,10 @@ const AdminTeacherAttendance = () => {
   };
 
   const monthlyReport = useMemo<MonthlyReport[]>(() => {
-    const reports = new Map<string, MonthlyReport & { absentDates: Set<string>; unexcusedDates: Set<string> }>();
+    const reports = new Map<string, MonthlyReport & { absentDates: Set<string>; unexcusedDates: Set<string>; cohort: number }>();
     teachers.forEach((teacher) => {
-      if (!reports.has(teacher.id)) reports.set(teacher.id, {
+      const key = recordKey(teacher.id, teacher.cohort);
+      if (!reports.has(key)) reports.set(key, {
         teacherId: teacher.id,
         teacherName: teacher.name,
         lateMinutes: 0,
@@ -269,20 +271,23 @@ const AdminTeacherAttendance = () => {
         unexcusedDays: 0,
         absentDates: new Set(),
         unexcusedDates: new Set(),
+        cohort: teacher.cohort,
       });
     });
     monthlyRecords.forEach((record) => {
-      const report = reports.get(record.teacher_id);
+      const key = recordKey(record.teacher_id, Number(record.cohort));
+      const report = reports.get(key);
       if (!report) return;
       report.lateMinutes += Number(record.late_minutes || 0);
       if (record.status === "absent") report.absentDates.add(record.attendance_date);
       if (record.status === "unexcused_absence") report.unexcusedDates.add(record.attendance_date);
     });
-    return Array.from(reports.values()).map(({ absentDates, unexcusedDates, ...report }) => ({
+    return Array.from(reports.values()).map(({ absentDates, unexcusedDates, cohort, ...report }) => ({
       ...report,
       absentDays: absentDates.size,
       unexcusedDays: unexcusedDates.size,
-    })).sort((a, b) => a.teacherName.localeCompare(b.teacherName, "ar"));
+      cohort,
+    })).sort((a, b) => a.cohort - b.cohort || a.teacherName.localeCompare(b.teacherName, "ar"));
   }, [teachers, monthlyRecords]);
 
   const dailyOverview = useMemo(() => teachers.map((teacher) => ({ teacher, record: getRecord(teacher) })), [teachers, dailyRecords]);
@@ -403,54 +408,198 @@ const AdminTeacherAttendance = () => {
           )}
 
           {activeSection === "daily" && (
-            <Card>
-              <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div><CardTitle>السجل اليومي لجميع الأساتذة</CardTitle><p className="mt-1 text-sm text-gray-600">يمكن تعديل الحالة ووقت الدخول يدويًا، ويعاد حساب التأخر بالدقائق.</p></div>
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">السجل اليومي لجميع الأساتذة</h2>
+                  <p className="mt-1 text-sm text-gray-600">يمكن تعديل الحالة ووقت الدخول يدويًا، ويعاد حساب التأخر بالدقائق.</p>
+                </div>
                 <div className="space-y-1"><Label htmlFor="attendance-date">التاريخ</Label><Input id="attendance-date" type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} className="w-44" /></div>
-              </CardHeader>
-              <CardContent>
-                {loadingTeachers || loadingDaily ? <p className="py-8 text-center text-gray-500">جاري تحميل السجل...</p> : teachers.length === 0 ? <p className="py-8 text-center text-gray-500">لا يوجد أساتذة مرتبطون بحلقات.</p> : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader><TableRow><TableHead>الأستاذ</TableHead><TableHead>الفوج</TableHead><TableHead>الحالة</TableHead><TableHead>وقت الدخول</TableHead><TableHead>التأخر</TableHead><TableHead>الإجراء</TableHead></TableRow></TableHeader>
-                      <TableBody>
-                        {dailyOverview.map(({ teacher, record }) => {
-                          const key = recordKey(teacher.id, teacher.cohort);
-                          const cohort = cohorts.find((item) => item.id === teacher.cohort)!;
-                          return <TableRow key={key}>
-                            <TableCell className="font-medium">{teacher.name}<span className="block text-xs text-gray-500">{teacher.circleNames.join("، ")}</span></TableCell>
-                            <TableCell>{cohort.label}</TableCell>
-                            <TableCell>{statusEditor(teacher, record)}</TableCell>
-                            <TableCell><Input type="time" value={draftTimes[key] ?? record?.check_in_time?.slice(0, 5) ?? ""} disabled={record?.status !== "present"} onChange={(event) => setDraftTimes((previous) => ({ ...previous, [key]: event.target.value }))} onBlur={() => { if (draftTimes[key]) void saveManualTime(teacher); }} className="w-32" /></TableCell>
-                            <TableCell>{record?.late_minutes || 0} دقيقة</TableCell>
-                            <TableCell><Button size="sm" variant="outline" disabled={busyKey === key || record?.status !== "present" || !draftTimes[key]} onClick={() => void saveManualTime(teacher)}>حفظ الوقت</Button></TableCell>
-                          </TableRow>;
-                        })}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+              </div>
+
+              {loadingTeachers || loadingDaily ? (
+                <Card><CardContent className="py-8 text-center text-gray-500">جاري تحميل السجل...</CardContent></Card>
+              ) : teachers.length === 0 ? (
+                <Card><CardContent className="py-8 text-center text-gray-500">لا يوجد أساتذة مرتبطون بحلقات.</CardContent></Card>
+              ) : (
+                cohorts.map((cohort) => {
+                  const cohortTeachersDaily = teachers.filter((t) => t.cohort === cohort.id);
+                  if (cohortTeachersDaily.length === 0) return null;
+                  
+                  const present = cohortTeachersDaily.filter((t) => getRecord(t)?.status === "present").length;
+                  const absent = cohortTeachersDaily.filter((t) => getRecord(t)?.status === "absent").length;
+                  const unexcused = cohortTeachersDaily.filter((t) => getRecord(t)?.status === "unexcused_absence").length;
+                  
+                  return (
+                    <Card key={cohort.id}>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <CardTitle className="flex items-center gap-2">
+                              <Clock3 className="h-5 w-5 text-emerald-600" />
+                              {cohort.label}
+                            </CardTitle>
+                            <p className="mt-1 text-sm text-gray-600">بداية الدوام {cohort.startTime} · {cohortTeachersDaily.length} أستاذ</p>
+                          </div>
+                          <div className="flex flex-wrap gap-2 text-xs font-bold">
+                            <span className="rounded-full bg-green-100 px-2.5 py-1 text-green-800">حضور {present}</span>
+                            <span className="rounded-full bg-amber-100 px-2.5 py-1 text-amber-800">غياب {absent}</span>
+                            <span className="rounded-full bg-red-100 px-2.5 py-1 text-red-800">بدون إذن {unexcused}</span>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>الأستاذ</TableHead>
+                                <TableHead>الحالة</TableHead>
+                                <TableHead>وقت الدخول</TableHead>
+                                <TableHead>التأخر</TableHead>
+                                <TableHead>الإجراء</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {cohortTeachersDaily.map((teacher) => {
+                                const record = getRecord(teacher);
+                                const key = recordKey(teacher.id, teacher.cohort);
+                                return (
+                                  <TableRow key={key}>
+                                    <TableCell className="font-medium">
+                                      {teacher.name}
+                                      <span className="block text-xs text-gray-500">{teacher.circleNames.join("، ")}</span>
+                                    </TableCell>
+                                    <TableCell>{statusEditor(teacher, record)}</TableCell>
+                                    <TableCell>
+                                      <Input 
+                                        type="time" 
+                                        value={draftTimes[key] ?? record?.check_in_time?.slice(0, 5) ?? ""} 
+                                        disabled={record?.status !== "present"} 
+                                        onChange={(event) => setDraftTimes((previous) => ({ ...previous, [key]: event.target.value }))} 
+                                        onBlur={() => { if (draftTimes[key]) void saveManualTime(teacher); }} 
+                                        className="w-32" 
+                                      />
+                                    </TableCell>
+                                    <TableCell>{record?.late_minutes || 0} دقيقة</TableCell>
+                                    <TableCell>
+                                      <Button 
+                                        size="sm" 
+                                        variant="outline" 
+                                        disabled={busyKey === key || record?.status !== "present" || !draftTimes[key]} 
+                                        onClick={() => void saveManualTime(teacher)}
+                                      >
+                                        حفظ الوقت
+                                      </Button>
+                                    </TableCell>
+                                  </TableRow>
+                                );
+                              })}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
+              )}
+            </div>
           )}
 
           {activeSection === "monthly" && (
-            <Card>
-              <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-                <div><CardTitle>التقرير الشهري للأساتذة</CardTitle><p className="mt-1 text-sm text-gray-600">الإجماليات محسوبة من سجلات الحضور اليومية نفسها.</p></div>
+            <div className="space-y-6">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">التقرير الشهري للأساتذة</h2>
+                  <p className="mt-1 text-sm text-gray-600">الإجماليات محسوبة من سجلات الحضور اليومية نفسها.</p>
+                </div>
                 <div className="space-y-1"><Label htmlFor="attendance-month">الشهر</Label><Input id="attendance-month" type="month" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} className="w-44" /></div>
-              </CardHeader>
-              <CardContent>
-                {loadingTeachers || loadingMonthly ? <p className="py-8 text-center text-gray-500">جاري إعداد التقرير...</p> : monthlyReport.length === 0 ? <p className="py-8 text-center text-gray-500">لا يوجد أساتذة لعرض التقرير.</p> : (
-                  <div className="overflow-x-auto">
-                    <Table>
-                      <TableHeader><TableRow><TableHead>الأستاذ</TableHead><TableHead>إجمالي التأخر</TableHead><TableHead>أيام الغياب</TableHead><TableHead>أيام الغياب بدون إذن</TableHead></TableRow></TableHeader>
-                      <TableBody>{monthlyReport.map((report) => <TableRow key={report.teacherId}><TableCell className="font-medium">{report.teacherName}</TableCell><TableCell>{report.lateMinutes} دقيقة</TableCell><TableCell>{report.absentDays}</TableCell><TableCell>{report.unexcusedDays}</TableCell></TableRow>)}</TableBody>
-                    </Table>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+              </div>
+
+              {loadingTeachers || loadingMonthly ? (
+                <Card><CardContent className="py-8 text-center text-gray-500">جاري إعداد التقرير...</CardContent></Card>
+              ) : monthlyReport.length === 0 ? (
+                <Card><CardContent className="py-8 text-center text-gray-500">لا يوجد أساتذة لعرض التقرير.</CardContent></Card>
+              ) : (
+                cohorts.map((cohort) => {
+                  const cohortMonthly = monthlyReport.filter((r) => r.cohort === cohort.id);
+                  if (cohortMonthly.length === 0) return null;
+                  
+                  const totalLate = cohortMonthly.reduce((sum, r) => sum + r.lateMinutes, 0);
+                  const totalAbsent = cohortMonthly.reduce((sum, r) => sum + r.absentDays, 0);
+                  const totalUnexcused = cohortMonthly.reduce((sum, r) => sum + r.unexcusedDays, 0);
+                  
+                  return (
+                    <Card key={cohort.id}>
+                      <CardHeader>
+                        <div className="flex items-center justify-between">
+                          <div>
+                            <CardTitle className="flex items-center gap-2">
+                              <Clock3 className="h-5 w-5 text-emerald-600" />
+                              {cohort.label}
+                            </CardTitle>
+                            <p className="mt-1 text-sm text-gray-600">{cohortMonthly.length} أستاذ · بداية الدوام {cohort.startTime}</p>
+                          </div>
+                          <div className="flex flex-wrap gap-3 text-sm">
+                            <div className="text-center">
+                              <p className="text-xs text-gray-500">إجمالي التأخر</p>
+                              <p className="text-lg font-bold text-amber-700">{totalLate}</p>
+                              <p className="text-xs text-gray-500">دقيقة</p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-xs text-gray-500">أيام الغياب</p>
+                              <p className="text-lg font-bold text-amber-700">{totalAbsent}</p>
+                              <p className="text-xs text-gray-500">يوم</p>
+                            </div>
+                            <div className="text-center">
+                              <p className="text-xs text-gray-500">بدون إذن</p>
+                              <p className="text-lg font-bold text-red-700">{totalUnexcused}</p>
+                              <p className="text-xs text-gray-500">يوم</p>
+                            </div>
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="overflow-x-auto">
+                          <Table>
+                            <TableHeader>
+                              <TableRow>
+                                <TableHead>الأستاذ</TableHead>
+                                <TableHead>إجمالي التأخر</TableHead>
+                                <TableHead>أيام الغياب</TableHead>
+                                <TableHead>أيام الغياب بدون إذن</TableHead>
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {cohortMonthly.map((report) => (
+                                <TableRow key={`${report.teacherId}-${report.cohort}`}>
+                                  <TableCell className="font-medium">{report.teacherName}</TableCell>
+                                  <TableCell>
+                                    <span className={report.lateMinutes > 0 ? "font-bold text-amber-700" : ""}>
+                                      {report.lateMinutes} دقيقة
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>
+                                    <span className={report.absentDays > 0 ? "font-bold text-amber-700" : ""}>
+                                      {report.absentDays}
+                                    </span>
+                                  </TableCell>
+                                  <TableCell>
+                                    <span className={report.unexcusedDays > 0 ? "font-bold text-red-700" : ""}>
+                                      {report.unexcusedDays}
+                                    </span>
+                                  </TableCell>
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })
+              )}
+            </div>
           )}
 
           <div className="flex items-center gap-2 text-xs text-gray-500"><CalendarDays className="h-4 w-4" /><span>تُحسب مدة التأخر بالدقائق فقط، دون احتساب الثواني.</span><CalendarRange className="mr-3 h-4 w-4" /><span>غياب الأيام يُحسب مرة واحدة لكل أستاذ في الشهر.</span></div>

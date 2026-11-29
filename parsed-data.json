@@ -1,0 +1,106 @@
+{
+  "students": [
+    {
+      "number": 1,
+      "name": "فوزي قاوجي",
+      "studentCount": 19,
+      "circle": "تأسيس متنوع الافواج",
+      "teacher": null
+    },
+    {
+      "number": 2,
+      "name": "امين اطرش",
+      "studentCount": 22,
+      "circle": "تأسيس مسائي فصلي",
+      "teacher": null
+    },
+    {
+      "number": 3,
+      "name": "احمد فتوح",
+      "studentCount": 20,
+      "circle": "تأسيس مسائي فصلي 2",
+      "teacher": null
+    },
+    {
+      "number": 4,
+      "name": "احمد اعمه",
+      "studentCount": 20,
+      "circle": "من 1 الى 5 مسائي فصلي",
+      "teacher": null
+    },
+    {
+      "number": 5,
+      "name": "يحيى شعيب",
+      "studentCount": 20,
+      "circle": "من 1 الى 5 مسائي فصلي 2",
+      "teacher": null
+    },
+    {
+      "number": 6,
+      "name": "عبد الرحمن شعيب",
+      "studentCount": 20,
+      "circle": "من 6 الى 10 مسائي فصلي",
+      "teacher": null
+    },
+    {
+      "number": 7,
+      "name": "منير قطاع",
+      "studentCount": 21,
+      "circle": "من 11 الى 20 مسائي فصلي",
+      "teacher": null
+    },
+    {
+      "number": 8,
+      "name": "سعيد حياني",
+      "studentCount": 21,
+      "circle": "من 21 الى الجلاء مسائي فصلي",
+      "teacher": null
+    },
+    {
+      "number": 9,
+      "name": "عبد القادر قصاب",
+      "studentCount": 17,
+      "circle": "تأسيس مسائي دائم",
+      "teacher": null
+    },
+    {
+      "number": 10,
+      "name": "عبد القادر حياني",
+      "studentCount": 19,
+      "circle": "من 1 الى 5 مسائي دائم",
+      "teacher": null
+    },
+    {
+      "number": 11,
+      "name": "نور فيض الله",
+      "studentCount": 21,
+      "circle": "من 6 الى 10 مسائي دائم",
+      "teacher": null
+    },
+    {
+      "number": 12,
+      "name": "أحمد عزيزي",
+      "studentCount": 20,
+      "circle": "من 11 الى الجلاء مسائي دائم",
+      "teacher": null
+    }
+  ],
+  "circles": [
+    "تأسيس متنوع الافواج",
+    "تأسيس مسائي فصلي",
+    "تأسيس مسائي فصلي 2",
+    "من 1 الى 5 مسائي فصلي",
+    "من 1 الى 5 مسائي فصلي 2",
+    "من 6 الى 10 مسائي فصلي",
+    "من 11 الى 20 مسائي فصلي",
+    "من 21 الى الجلاء مسائي فصلي",
+    "تأسيس مسائي دائم",
+    "من 1 الى 5 مسائي دائم",
+    "من 6 الى 10 مسائي دائم",
+    "من 11 الى الجلاء مسائي دائم"
+  ],
+  "summary": {
+    "totalStudents": 12,
+    "totalCircles": 12
+  }
+}

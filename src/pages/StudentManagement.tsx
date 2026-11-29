@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import AdminNavbar from "@/components/AdminNavbar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,10 +8,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Plus, Edit, Trash2, User, Upload, Download } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { Plus, Edit, Trash2, User, Upload, Download, FileUp } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { exportToExcel } from "@/lib/exportToExcel";
+import * as XLSX from 'xlsx';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,7 +34,9 @@ interface Student {
   circle_id: string;
   notes?: string;
   circleName?: string;
+  teacherName?: string;
   father_name?: string;
+  father_job?: string;
   mother_name?: string;
   residence_area?: string;
   contact_number?: string;
@@ -60,6 +64,9 @@ const StudentManagement = () => {
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [studentToDelete, setStudentToDelete] = useState<{id: string, name: string} | null>(null);
   const [discontinueReason, setDiscontinueReason] = useState("");
+  const [importDialogOpen, setImportDialogOpen] = useState(false);
+  const [importLoading, setImportLoading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [formData, setFormData] = useState({
     name: "",
     birth_year: "",
@@ -67,6 +74,7 @@ const StudentManagement = () => {
     circle_id: "",
     notes: "",
     father_name: "",
+    father_job: "",
     mother_name: "",
     residence_area: "",
     contact_number: "",
@@ -90,7 +98,10 @@ const StudentManagement = () => {
         .select(`
           *,
           circles (
-            name
+            name,
+            teachers (
+              name
+            )
           )
         `);
 
@@ -98,7 +109,8 @@ const StudentManagement = () => {
 
       const studentsWithCircle = data?.map(student => ({
         ...student,
-        circleName: student.circles?.name || ''
+        circleName: student.circles?.name || '',
+        teacherName: student.circles?.teachers?.name || ''
       })) || [];
 
       setStudents(studentsWithCircle);
@@ -146,15 +158,6 @@ const StudentManagement = () => {
       });
       return;
     }
-    
-    if (!formData.circle_id) {
-      toast({
-        title: "خطأ",
-        description: "يرجى اختيار حلقة",
-        variant: "destructive",
-      });
-      return;
-    }
 
     const currentYear = new Date().getFullYear();
     const birthYear = Number(formData.birth_year);
@@ -173,14 +176,15 @@ const StudentManagement = () => {
       name: formData.name,
       birth_year: birthYear,
       photo_url: formData.photo_url || null,
-      circle_id: formData.circle_id,
+      circle_id: formData.circle_id || null,
       notes: formData.notes || null,
       father_name: formData.father_name || null,
+      father_job: formData.father_job || null,
       mother_name: formData.mother_name || null,
       residence_area: formData.residence_area || null,
       contact_number: formData.contact_number || null,
       contact_number_2: formData.contact_number_2 || null,
-      level: formData.level || 'تلاوة',
+      level: formData.level || null,
       detailed_level: formData.detailed_level.trim() || null,
       family_status: formData.family_status || null,
       school_schedule: formData.school_schedule || null,
@@ -189,12 +193,15 @@ const StudentManagement = () => {
     try {
       if (editingStudent) {
         // Update existing student
-        const { error } = await (supabase as any)
+        const { error } = await supabase
           .from('students')
           .update(studentPayload)
           .eq('id', editingStudent.id);
 
-        if (error) throw error;
+        if (error) {
+          console.error('Update error:', error);
+          throw error;
+        }
 
         toast({
           title: "تم بنجاح",
@@ -202,11 +209,15 @@ const StudentManagement = () => {
         });
       } else {
         // Add new student
-        const { error } = await (supabase as any)
+        const { data, error } = await supabase
           .from('students')
-          .insert(studentPayload);
+          .insert([studentPayload])
+          .select();
 
-        if (error) throw error;
+        if (error) {
+          console.error('Insert error:', error);
+          throw error;
+        }
 
         toast({
           title: "تم بنجاح",
@@ -219,9 +230,21 @@ const StudentManagement = () => {
       setIsAddDialogOpen(false);
     } catch (error: any) {
       console.error('Error saving student:', error);
+      
+      let errorMessage = "فشل في حفظ بيانات الطالب";
+      
+      // معالجة رسائل الخطأ الشائعة
+      if (error?.message?.includes('duplicate')) {
+        errorMessage = "الطالب موجود مسبقاً في النظام";
+      } else if (error?.message?.includes('foreign key')) {
+        errorMessage = "الحلقة المحددة غير موجودة";
+      } else if (error?.message) {
+        errorMessage = error.message;
+      }
+      
       toast({
         title: "خطأ",
-        description: error?.message || "فشل في حفظ بيانات الطالب",
+        description: errorMessage,
         variant: "destructive",
       });
     } finally {
@@ -238,6 +261,7 @@ const StudentManagement = () => {
       circle_id: student.circle_id,
       notes: student.notes || "",
       father_name: student.father_name || "",
+      father_job: student.father_job || "",
       mother_name: student.mother_name || "",
       residence_area: student.residence_area || "",
       contact_number: student.contact_number || "",
@@ -295,6 +319,7 @@ const StudentManagement = () => {
       circle_id: "",
       notes: "",
       father_name: "",
+      father_job: "",
       mother_name: "",
       residence_area: "",
       contact_number: "",
@@ -332,6 +357,7 @@ const StudentManagement = () => {
         'الوضع العائلي': s.family_status || '-',
         'الفصل المدرسي': s.school_schedule || '-',
         'اسم الأب': s.father_name || '-',
+        'عمل الأب': s.father_job || '-',
         'اسم الأم': s.mother_name || '-',
         'منطقة السكن': s.residence_area || '-',
         'رقم التواصل 1': s.contact_number || '-',
@@ -352,6 +378,131 @@ const StudentManagement = () => {
         description: 'فشل تصدير بيانات الطلاب',
         variant: 'destructive',
       });
+    }
+  };
+
+  const handleImportClick = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      toast({
+        title: 'خطأ',
+        description: 'يرجى اختيار ملف Excel (.xlsx أو .xls)',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setImportLoading(true);
+    try {
+      const data = await file.arrayBuffer();
+      const workbook = XLSX.read(data);
+      const worksheet = workbook.Sheets[workbook.SheetNames[0]];
+      const jsonData = XLSX.utils.sheet_to_json(worksheet);
+
+      if (jsonData.length === 0) {
+        toast({
+          title: 'خطأ',
+          description: 'الملف فارغ أو لا يحتوي على بيانات',
+          variant: 'destructive',
+        });
+        setImportLoading(false);
+        return;
+      }
+
+      // عرض معاينة البيانات
+      console.log('Imported data preview:', jsonData.slice(0, 3));
+      
+      let successCount = 0;
+      let errorCount = 0;
+      const errors: string[] = [];
+
+      for (let i = 0; i < jsonData.length; i++) {
+        const row: any = jsonData[i];
+        
+        try {
+          const studentName = row['اسم الطالب'] || row['الاسم'] || row['name'];
+          const birthYear = row['سنة الولادة'] || row['birth_year'] || row['العمر'];
+          const circleName = row['الحلقة'] || row['circle'];
+          
+          if (!studentName) {
+            errors.push(`السطر ${i + 2}: اسم الطالب مفقود`);
+            errorCount++;
+            continue;
+          }
+
+          // البحث عن الحلقة
+          let circleId = null;
+          if (circleName) {
+            const circle = circles.find(c => c.name === circleName);
+            if (circle) {
+              circleId = circle.id;
+            }
+          }
+
+          const studentPayload = {
+            name: studentName,
+            birth_year: birthYear ? parseInt(birthYear.toString()) : null,
+            circle_id: circleId,
+            father_name: row['اسم الأب'] || row['father_name'] || null,
+            father_job: row['عمل الأب'] || row['father_job'] || null,
+            mother_name: row['اسم الأم'] || row['mother_name'] || null,
+            residence_area: row['منطقة السكن'] || row['residence_area'] || null,
+            contact_number: row['رقم التواصل 1'] || row['contact_number'] || null,
+            contact_number_2: row['رقم التواصل 2'] || row['contact_number_2'] || null,
+            level: row['المستوى'] || row['level'] || 'تلاوة',
+            detailed_level: row['المستوى التفصيلي'] || row['detailed_level'] || null,
+            family_status: row['الوضع العائلي'] || row['family_status'] || null,
+            school_schedule: row['الفصل المدرسي'] || row['school_schedule'] || null,
+            notes: row['ملاحظات'] || row['notes'] || null,
+            photo_url: row['رابط الصورة'] || row['photo_url'] || null,
+          };
+
+          const { error } = await supabase
+            .from('students')
+            .insert(studentPayload);
+
+          if (error) {
+            errors.push(`السطر ${i + 2} (${studentName}): ${error.message}`);
+            errorCount++;
+          } else {
+            successCount++;
+          }
+        } catch (err: any) {
+          errors.push(`السطر ${i + 2}: ${err.message}`);
+          errorCount++;
+        }
+      }
+
+      await fetchStudents();
+      
+      toast({
+        title: 'تم الاستيراد',
+        description: `نجح: ${successCount}، فشل: ${errorCount}`,
+        variant: successCount > 0 ? 'default' : 'destructive',
+      });
+
+      if (errors.length > 0 && errors.length <= 10) {
+        console.error('Import errors:', errors);
+      }
+
+    } catch (err) {
+      console.error('Import failed:', err);
+      toast({
+        title: 'خطأ في الاستيراد',
+        description: 'فشل في قراءة الملف',
+        variant: 'destructive',
+      });
+    } finally {
+      setImportLoading(false);
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -415,12 +566,13 @@ const StudentManagement = () => {
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label htmlFor="circle" className="text-right block">الحلقة *</Label>
-                    <Select value={formData.circle_id} onValueChange={(value) => handleInputChange("circle_id", value)} required>
+                    <Label htmlFor="circle" className="text-right block">الحلقة</Label>
+                    <Select value={formData.circle_id || "none"} onValueChange={(value) => handleInputChange("circle_id", value === "none" ? "" : value)}>
                       <SelectTrigger className="text-right bg-background">
                         <SelectValue placeholder="اختر الحلقة" />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
+                        <SelectItem value="none">بدون حلقة</SelectItem>
                         {circles.map((circle) => (
                           <SelectItem key={circle.id} value={circle.id}>
                             {circle.name}
@@ -431,12 +583,13 @@ const StudentManagement = () => {
                   </div>
                   
                   <div className="space-y-2">
-                    <Label htmlFor="level" className="text-right block">مستوى الطالب *</Label>
-                    <Select value={formData.level} onValueChange={(value) => handleInputChange("level", value)} required>
+                    <Label htmlFor="level" className="text-right block">مستوى الطالب</Label>
+                    <Select value={formData.level || "none"} onValueChange={(value) => handleInputChange("level", value === "none" ? "" : value)}>
                       <SelectTrigger className="text-right bg-background">
                         <SelectValue placeholder="اختر المستوى" />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
+                        <SelectItem value="none">بدون مستوى</SelectItem>
                         <SelectItem value="حافظ">حافظ</SelectItem>
                         <SelectItem value="تلاوة">تلاوة</SelectItem>
                         <SelectItem value="تمهيدي">تمهيدي</SelectItem>
@@ -458,11 +611,12 @@ const StudentManagement = () => {
                   </div>
                   <div className="space-y-2">
                     <Label htmlFor="family_status" className="text-right block">الوضع العائلي</Label>
-                    <Select value={formData.family_status} onValueChange={(value) => handleInputChange("family_status", value)}>
+                    <Select value={formData.family_status || "none"} onValueChange={(value) => handleInputChange("family_status", value === "none" ? "" : value)}>
                       <SelectTrigger id="family_status" className="text-right bg-background">
                         <SelectValue placeholder="اختر الوضع العائلي" />
                       </SelectTrigger>
                       <SelectContent className="bg-background z-50">
+                        <SelectItem value="none">غير محدد</SelectItem>
                         <SelectItem value="يعيش مع الوالدين">يعيش مع الوالدين</SelectItem>
                         <SelectItem value="يتيم الأب">يتيم الأب</SelectItem>
                         <SelectItem value="يتيم الأم">يتيم الأم</SelectItem>
@@ -476,11 +630,12 @@ const StudentManagement = () => {
 
                 <div className="space-y-2">
                   <Label htmlFor="school_schedule" className="text-right block">الفصل المدرسي</Label>
-                  <Select value={formData.school_schedule} onValueChange={(value) => handleInputChange("school_schedule", value)}>
+                  <Select value={formData.school_schedule || "none"} onValueChange={(value) => handleInputChange("school_schedule", value === "none" ? "" : value)}>
                     <SelectTrigger id="school_schedule" className="text-right bg-background">
                       <SelectValue placeholder="اختر الفصل المدرسي" />
                     </SelectTrigger>
                     <SelectContent className="bg-background z-50">
+                      <SelectItem value="none">غير محدد</SelectItem>
                       <SelectItem value="صباحي فصل أول">صباحي فصل أول</SelectItem>
                       <SelectItem value="مسائي فصل أول">مسائي فصل أول</SelectItem>
                       <SelectItem value="صباحي دائم">صباحي دائم</SelectItem>
@@ -517,15 +672,26 @@ const StudentManagement = () => {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="mother_name" className="text-right block">اسم الأم</Label>
+                    <Label htmlFor="father_job" className="text-right block">عمل الأب</Label>
                     <Input
-                      id="mother_name"
-                      value={formData.mother_name}
-                      onChange={(e) => handleInputChange("mother_name", e.target.value)}
-                      placeholder="أدخل اسم الأم"
+                      id="father_job"
+                      value={formData.father_job}
+                      onChange={(e) => handleInputChange("father_job", e.target.value)}
+                      placeholder="أدخل عمل الأب"
                       className="text-right"
                     />
                   </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="mother_name" className="text-right block">اسم الأم</Label>
+                  <Input
+                    id="mother_name"
+                    value={formData.mother_name}
+                    onChange={(e) => handleInputChange("mother_name", e.target.value)}
+                    placeholder="أدخل اسم الأم"
+                    className="text-right"
+                  />
                 </div>
 
                 <div className="space-y-2">
@@ -634,10 +800,45 @@ const StudentManagement = () => {
                     </SelectContent>
                   </Select>
                 </div>
-                <Button onClick={handleExportAllStudents} className="gap-2">
+              </div>
+              <div className="flex gap-2 flex-wrap">
+                <Button onClick={handleExportAllStudents} className="gap-2 bg-primary hover:bg-primary/90">
                   <Download className="w-4 h-4" />
-                  تصدير كل البيانات
+                  تصدير
                 </Button>
+                <Button onClick={handleImportClick} variant="outline" className="gap-2 border-2" disabled={importLoading}>
+                  <FileUp className="w-4 h-4" />
+                  {importLoading ? 'جاري الاستيراد...' : 'استيراد Excel'}
+                </Button>
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Button 
+                        onClick={() => {
+                          const link = document.createElement('a');
+                          link.href = '/نموذج_استيراد_طلاب.csv';
+                          link.download = 'نموذج_استيراد_طلاب.csv';
+                          link.click();
+                        }}
+                        variant="secondary" 
+                        className="gap-2 bg-secondary/20 hover:bg-secondary/30 border border-secondary/50"
+                      >
+                        <Download className="w-4 h-4" />
+                        📥 تنزيل النموذج
+                      </Button>
+                    </TooltipTrigger>
+                    <TooltipContent side="bottom" className="text-sm">
+                      <p>تنزيل ملف Excel نموذجي لاستيراد الطلاب</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept=".xlsx,.xls"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
               </div>
             </div>
           </CardHeader>
@@ -649,7 +850,7 @@ const StudentManagement = () => {
                   <TableHead className="text-right font-bold">الصورة</TableHead>
                   <TableHead className="text-center font-bold">الرقم التسلسلي</TableHead>
                   <TableHead className="text-right font-bold">الاسم</TableHead>
-                  <TableHead className="text-right font-bold">المواليد / العمر</TableHead>
+                  <TableHead className="text-right font-bold">الأستاذ</TableHead>
                   <TableHead className="text-right font-bold">الحلقة</TableHead>
                   <TableHead className="text-right font-bold">تفاصيل الطالب</TableHead>
                   <TableHead className="text-right font-bold">المستوى</TableHead>
@@ -714,12 +915,7 @@ const StudentManagement = () => {
                         </a>
                       </TableCell>
                       <TableCell className="text-right">
-                        {student.birth_year ?? '-'}
-                        {student.birth_year !== null && (
-                          <span className="mr-1 text-sm text-muted-foreground">
-                            ({new Date().getFullYear() - student.birth_year} سنة)
-                          </span>
-                        )}
+                        {student.teacherName || '-'}
                       </TableCell>
                       <TableCell className="text-right">{student.circleName}</TableCell>
                       <TableCell className="min-w-48 text-right text-sm">

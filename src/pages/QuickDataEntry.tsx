@@ -7,7 +7,8 @@ import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Save, RefreshCw, User, UserCheck, UserX, ShieldCheck, Plus, BookOpen } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Save, RefreshCw, User, UserCheck, UserX, ShieldCheck, Plus, BookOpen, Send } from "lucide-react";
 import TeacherNavbar from "@/components/TeacherNavbar";
 import ProtectedTeacherRoute from "@/components/ProtectedTeacherRoute";
 import { supabase } from "@/integrations/supabase/client";
@@ -15,6 +16,9 @@ import { useToast } from "@/hooks/use-toast";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { getEffectiveDate } from "@/lib/utils";
 import { manageStudentAttendance } from "@/lib/attendanceManager";
+import { getNextExam, type ExamProgressRecord, type ExamDefinition } from "@/lib/examProgression";
+import { canTakeQuranStage } from "@/lib/shariaChecks";
+import { SHARIA_PASS_MARK } from "@/lib/shariaConstants";
 
 interface Student {
   id: string;
@@ -68,6 +72,14 @@ const QuickDataEntry = () => {
   const [saving, setSaving] = useState(false);
   const [loadingTodayData, setLoadingTodayData] = useState(false);
   const [dataWasLoaded, setDataWasLoaded] = useState(false); // لتتبع ما إذا تم تحميل البيانات
+  
+  // حالات Dialog إرسال للاختبار
+  const [examDialogOpen, setExamDialogOpen] = useState(false);
+  const [selectedExamStudent, setSelectedExamStudent] = useState<{id: string; name: string; level: string} | null>(null);
+  const [nextExam, setNextExam] = useState<ExamDefinition | null>(null);
+  const [manualExamSection, setManualExamSection] = useState("");
+  const [sendingExam, setSendingExam] = useState(false);
+  
   const isMobile = useIsMobile();
   const { toast } = useToast();
 
@@ -631,6 +643,129 @@ const QuickDataEntry = () => {
       title: "تم المسح",
       description: "تم مسح جميع البيانات المحفوظة",
     });
+  };
+
+  // 🚀 دالة فتح Dialog لإرسال طالب لاختبار القرآن
+  const sendToQuranExam = async (studentId: string, studentName: string, studentLevel: string) => {
+    try {
+      const { data: examsData } = await supabase
+        .from("student_exams")
+        .select("exam_status, exam_kind, stage_name, attempt_number, tamhidi_stage, juz_number, tilawah_section, hifd_section, grade")
+        .eq("student_id", studentId)
+        .eq("exam_status", "completed");
+
+      const { data: activeExams } = await supabase
+        .from("student_exams")
+        .select("id")
+        .eq("student_id", studentId)
+        .in("exam_status", ["queued", "in_progress"]);
+
+      if (activeExams && activeExams.length > 0) {
+        toast({ title: "اختبار مفتوح", description: `${studentName} لديه اختبار مفتوح`, variant: "destructive" });
+        return;
+      }
+
+      const history = (examsData || []) as ExamProgressRecord[];
+      const nextExamCalc = getNextExam(studentLevel, history);
+
+      if (!nextExamCalc) {
+        toast({ title: "لا يوجد اختبار", description: `${studentName} أنهى جميع الاختبارات`, variant: "destructive" });
+        return;
+      }
+
+      if (studentLevel === 'تلاوة' && nextExamCalc.stageName) {
+        const shariaCheck = await canTakeQuranStage(studentId, nextExamCalc.stageName, studentLevel);
+        if (!shariaCheck.allowed) {
+          toast({
+            title: "متطلبات شرعية ناقصة",
+            description: shariaCheck.missingSubjects.map(s => s.displayName).join('، '),
+            variant: "destructive",
+            duration: 6000
+          });
+          return;
+        }
+      }
+
+      // فتح Dialog مع بيانات الاختبار
+      setSelectedExamStudent({ id: studentId, name: studentName, level: studentLevel });
+      setNextExam(nextExamCalc);
+      setManualExamSection(nextExamCalc.section || nextExamCalc.stageName || "");
+      setExamDialogOpen(true);
+    } catch (error) {
+      toast({ title: "خطأ", description: "فشل في جلب بيانات الاختبار", variant: "destructive" });
+    }
+  };
+
+  // دالة تأكيد إرسال الاختبار
+  const confirmSendExam = async () => {
+    if (!selectedExamStudent || !nextExam || !selectedCircleId) return;
+
+    setSendingExam(true);
+    try {
+      const { data: examsData } = await supabase
+        .from("student_exams")
+        .select("exam_status, exam_kind, stage_name, attempt_number, tamhidi_stage, juz_number, tilawah_section, hifd_section, grade")
+        .eq("student_id", selectedExamStudent.id)
+        .eq("exam_status", "completed");
+
+      const history = (examsData || []) as ExamProgressRecord[];
+      const teacherData = localStorage.getItem('teacher');
+      const teacher = teacherData ? JSON.parse(teacherData) : null;
+
+      // استخدام القسم المعدل أو الأصلي
+      let finalExam = { ...nextExam };
+      if (manualExamSection && manualExamSection !== (nextExam.section || nextExam.stageName)) {
+        if (selectedExamStudent.level === "تمهيدي") {
+          finalExam = { kind: "milestone", stageName: manualExamSection, section: null, juzNumber: null, label: manualExamSection };
+        } else {
+          const hizbNumber = Number(manualExamSection.match(/^الحزب (\d+)$/)?.[1]);
+          const juzNumber = Number(manualExamSection.match(/^الجزء (\d+)$/)?.[1]);
+          finalExam = {
+            kind: "regular",
+            stageName: null,
+            juzNumber: juzNumber || null,
+            section: manualExamSection,
+            label: manualExamSection,
+          };
+        }
+      }
+      
+      const sectionField = selectedExamStudent.level === "حافظ" ? "hifd_section" : "tilawah_section";
+      const matchingAttempts = history.filter((r) =>
+        (r.exam_kind || "regular") === finalExam.kind &&
+        r.stage_name === finalExam.stageName &&
+        (finalExam.section ? r[sectionField] === finalExam.section : r.tamhidi_stage === finalExam.stageName)
+      ).length;
+      const nextAttempt = finalExam.kind === "milestone" ? 100 + matchingAttempts : matchingAttempts + 1;
+
+      const insertData: any = {
+        student_id: selectedExamStudent.id,
+        circle_id: selectedCircleId,
+        attempt_number: nextAttempt,
+        exam_kind: finalExam.kind,
+        exam_status: "queued",
+        stage_name: finalExam.stageName,
+        juz_number: finalExam.juzNumber,
+        exam_date: new Date().toISOString().split('T')[0],
+        teacher_name: teacher?.name || null
+      };
+
+      if (selectedExamStudent.level === "تمهيدي") insertData.tamhidi_stage = finalExam.stageName;
+      else if (selectedExamStudent.level === "تلاوة") insertData.tilawah_section = finalExam.section;
+      else if (selectedExamStudent.level === "حافظ") insertData.hifd_section = finalExam.section;
+
+      await supabase.from('student_exams').insert(insertData);
+      toast({ title: "✅ تم الإرسال", description: `${selectedExamStudent.name} → ${finalExam.label}` });
+      
+      setExamDialogOpen(false);
+      setSelectedExamStudent(null);
+      setNextExam(null);
+      setManualExamSection("");
+    } catch (error) {
+      toast({ title: "خطأ", description: "فشل في الإرسال", variant: "destructive" });
+    } finally {
+      setSendingExam(false);
+    }
   };
 
   const handleSave = async () => {
@@ -1325,7 +1460,6 @@ const QuickDataEntry = () => {
                     month: 'long', 
                     day: 'numeric' 
                   })}
-                  {new Date().getHours() < 18 && ' (قبل الساعة 6 مساءً - بيانات الأمس)'}
                 </p>
               </div>
               
@@ -1393,20 +1527,36 @@ const QuickDataEntry = () => {
                 {students.map((student) => (
                   <Card key={student.id} className={`p-4 border-2 transition-all ${studentData[student.id]?.attendance ? 'hover:border-primary/50' : 'border-red-400 bg-red-50/40'}`}>
                     <div className="flex flex-col gap-3 mb-4 pb-3 border-b sm:flex-row sm:items-center sm:justify-between">
-                      <div className="flex items-center gap-3">
+                      <div className="flex items-center gap-3 flex-1">
                         <Avatar className="w-10 h-10 border border-primary/20">
                           <AvatarImage src={student.photo_url} alt={student.name} />
                           <AvatarFallback className="bg-primary/10">
                             <User className="w-5 h-5 text-primary" />
                           </AvatarFallback>
                         </Avatar>
-                        <span className="text-lg font-bold text-primary">
-                          {student.name}
-                        </span>
+                        <div className="flex flex-col">
+                          <span className="text-lg font-bold text-primary">{student.name}</span>
+                          {student.level === 'تمهيدي' && (
+                            <span className="text-xs text-primary">(تمهيدي)</span>
+                          )}
+                        </div>
                       </div>
-                      
-                      <div className="grid grid-cols-3 gap-1.5">
-                        <Button
+                      {/* زر إرسال للاختبار */}
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => sendToQuranExam(student.id, student.name, student.level)}
+                        className="border-blue-600 text-blue-600 hover:bg-blue-50"
+                      >
+                        <Send className="h-4 w-4 ml-1" />
+                        اختبار قرآن
+                      </Button>
+                    </div>
+
+                    {/* أزرار الحضور */}
+                    <div className="grid grid-cols-3 gap-1.5">
+                      <Button
                           type="button"
                           size="sm"
                           variant={studentData[student.id]?.attendance === 'present' ? "default" : "outline"}
@@ -1434,7 +1584,6 @@ const QuickDataEntry = () => {
                           <ShieldCheck className="ml-1 h-4 w-4" />غياب بإذن
                         </Button>
                       </div>
-                    </div>
                     {!studentData[student.id]?.attendance && <p className="mb-3 text-xs font-medium text-red-700">لم تُسجّل حالة الحضور</p>}
                     
                     <div className="space-y-4">
@@ -1675,19 +1824,33 @@ const QuickDataEntry = () => {
                     {students.map((student) => (
                       <TableRow key={student.id} className={studentData[student.id]?.attendance ? "hover:bg-muted/50" : "bg-red-50/60 hover:bg-red-50"}>
                         <TableCell className="font-semibold">
-                          <div className="flex items-center gap-3">
-                            <Avatar className="w-9 h-9 border border-primary/20">
-                              <AvatarImage src={student.photo_url} alt={student.name} />
-                              <AvatarFallback className="bg-primary/10">
-                                <User className="w-4 h-4 text-primary" />
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex flex-col">
-                              <span>{student.name}</span>
-                              {student.level === 'تمهيدي' && (
-                                <span className="text-xs text-primary">(تمهيدي)</span>
-                              )}
+                          <div className="flex items-center gap-3 justify-between">
+                            <div className="flex items-center gap-3">
+                              <Avatar className="w-9 h-9 border border-primary/20">
+                                <AvatarImage src={student.photo_url} alt={student.name} />
+                                <AvatarFallback className="bg-primary/10">
+                                  <User className="w-4 h-4 text-primary" />
+                                </AvatarFallback>
+                              </Avatar>
+                              <div className="flex flex-col">
+                                <span>{student.name}</span>
+                                {student.level === 'تمهيدي' && (
+                                  <span className="text-xs text-primary">(تمهيدي)</span>
+                                )}
+                              </div>
                             </div>
+                            {/* زر إرسال للاختبار */}
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => sendToQuranExam(student.id, student.name, student.level)}
+                              className="h-7 px-2 text-xs border-blue-600 text-blue-600 hover:bg-blue-50"
+                              title="إرسال لاختبار القرآن"
+                            >
+                              <Send className="h-3 w-3 ml-1" />
+                              اختبار
+                            </Button>
                           </div>
                         </TableCell>
                         
@@ -1941,6 +2104,84 @@ const QuickDataEntry = () => {
           </Card>
         </main>
       </div>
+
+      {/* Dialog لإرسال الطالب للاختبار */}
+      <Dialog open={examDialogOpen} onOpenChange={setExamDialogOpen}>
+        <DialogContent dir="rtl" className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-right">تأكيد إرسال الطالب للاختبار</DialogTitle>
+            <DialogDescription className="text-right">
+              {selectedExamStudent && `الطالب: ${selectedExamStudent.name} (${selectedExamStudent.level})`}
+            </DialogDescription>
+          </DialogHeader>
+          
+          {nextExam && (
+            <div className="space-y-4 py-4">
+              <div className="rounded-lg bg-blue-50 border border-blue-200 p-4">
+                <p className="text-sm font-semibold text-blue-900 mb-2">الاختبار المحدد تلقائياً:</p>
+                <p className="text-lg font-bold text-blue-700">{nextExam.label}</p>
+                {nextExam.stageName && (
+                  <p className="text-sm text-blue-600 mt-1">المرحلة: {nextExam.stageName}</p>
+                )}
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="manual-section" className="text-right font-semibold">
+                  تعديل القسم/المرحلة (اختياري)
+                </Label>
+                <Select value={manualExamSection} onValueChange={setManualExamSection}>
+                  <SelectTrigger id="manual-section" className="text-right">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-[300px]">
+                    {selectedExamStudent?.level === "تمهيدي" ? (
+                      <>
+                        <SelectItem value="المرحلة الأولى والثانية">المرحلة الأولى والثانية</SelectItem>
+                        <SelectItem value="المرحلة الثالثة">المرحلة الثالثة</SelectItem>
+                        <SelectItem value="المرحلة الرابعة">المرحلة الرابعة</SelectItem>
+                        <SelectItem value="مرحلة كامل">مرحلة كامل</SelectItem>
+                      </>
+                    ) : (
+                      <>
+                        {[60, 59, 58, 57].map((num) => (
+                          <SelectItem key={`hizb-${num}`} value={`الحزب ${num}`}>
+                            الحزب {num}
+                          </SelectItem>
+                        ))}
+                        {Array.from({ length: 30 }, (_, i) => i + 1).map((num) => (
+                          <SelectItem key={`juz-${num}`} value={`الجزء ${num}`}>
+                            الجزء {num}
+                          </SelectItem>
+                        ))}
+                      </>
+                    )}
+                  </SelectContent>
+                </Select>
+                <p className="text-xs text-muted-foreground">
+                  إذا لم تعدّل، سيُرسل الاختبار المحدد تلقائياً
+                </p>
+              </div>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setExamDialogOpen(false)}
+              disabled={sendingExam}
+            >
+              إلغاء
+            </Button>
+            <Button
+              onClick={confirmSendExam}
+              disabled={sendingExam}
+              className="bg-blue-600 hover:bg-blue-700"
+            >
+              {sendingExam ? "جارٍ الإرسال..." : "تأكيد وإرسال"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </ProtectedTeacherRoute>
   );
 };

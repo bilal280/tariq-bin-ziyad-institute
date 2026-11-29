@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BookOpen, RotateCcw, Scroll, Heart, MessageSquare, Award, Plus, Minus, User, Calendar } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +36,89 @@ const AddStudentWork = ({ student, onClose }: AddStudentWorkProps) => {
   const [loading, setLoading] = useState(false);
   // للطلاب التمهيديين - تخزين أرقام الأسطر المحددة
   const [beginnerRecitations, setBeginnerRecitations] = useState([{ page: "", lineNumbers: [] as number[], grade: "" }]);
+  // تخزين آخر بيانات مسجلة للطالب
+  const [lastWorkData, setLastWorkData] = useState<{
+    date: string;
+    lastPage?: number;
+    lastGrade?: string;
+    behavior?: string;
+    notes?: string;
+  } | null>(null);
   const { toast } = useToast();
+
+  // جلب آخر بيانات مسجلة للطالب عند فتح النموذج
+  useEffect(() => {
+    const fetchLastWorkData = async () => {
+      if (!student) return;
+
+      try {
+        // جلب آخر عمل يومي للطالب
+        const { data: lastWork, error: workError } = await supabase
+          .from('student_daily_work')
+          .select('date, behavior_grade, teacher_notes')
+          .eq('student_id', student.id)
+          .order('date', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+
+        if (workError && workError.code !== 'PGRST116') throw workError;
+
+        // جلب آخر تسميع جديد للطالب
+        let lastPage = undefined;
+        let lastGrade = undefined;
+
+        if (student.level === 'تمهيدي') {
+          const { data: lastRecitation, error: recitationError } = await supabase
+            .from('student_beginner_recitations')
+            .select('page_number, grade, date')
+            .eq('student_id', student.id)
+            .order('date', { ascending: false })
+            .order('page_number', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (recitationError && recitationError.code !== 'PGRST116') throw recitationError;
+          
+          if (lastRecitation) {
+            lastPage = lastRecitation.page_number;
+            lastGrade = lastRecitation.grade;
+          }
+        } else {
+          const { data: lastRecitation, error: recitationError } = await supabase
+            .from('student_recitations')
+            .select('page_number, grade, date')
+            .eq('student_id', student.id)
+            .eq('type', 'new')
+            .order('date', { ascending: false })
+            .order('page_number', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+          if (recitationError && recitationError.code !== 'PGRST116') throw recitationError;
+          
+          if (lastRecitation) {
+            lastPage = lastRecitation.page_number;
+            lastGrade = lastRecitation.grade;
+          }
+        }
+
+        if (lastWork || lastPage) {
+          setLastWorkData({
+            date: lastWork?.date || '',
+            lastPage,
+            lastGrade,
+            behavior: lastWork?.behavior_grade,
+            notes: lastWork?.teacher_notes,
+          });
+        }
+      } catch (error) {
+        console.error('Error fetching last work data:', error);
+        // لا نعرض toast للخطأ حتى لا نزعج المستخدم
+      }
+    };
+
+    fetchLastWorkData();
+  }, [student]);
 
   const gradeOptions = [
     { value: "ممتاز", label: "ممتاز" },
@@ -591,6 +673,31 @@ const AddStudentWork = ({ student, onClose }: AddStudentWorkProps) => {
                 })}
               </span>
             </div>
+            {/* عرض آخر بيانات مسجلة */}
+            {lastWorkData && (lastWorkData.lastPage || lastWorkData.behavior) && (
+              <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                <p className="text-xs font-semibold text-blue-800 mb-1">📊 آخر بيانات مسجلة:</p>
+                <div className="flex flex-wrap gap-3 text-xs text-blue-700">
+                  {lastWorkData.lastPage && (
+                    <span className="flex items-center gap-1">
+                      <BookOpen className="w-3 h-3" />
+                      آخر صفحة: <strong>{lastWorkData.lastPage}</strong>
+                    </span>
+                  )}
+                  {lastWorkData.lastGrade && (
+                    <span>التقييم: <strong>{lastWorkData.lastGrade}</strong></span>
+                  )}
+                  {lastWorkData.behavior && (
+                    <span>السلوك: <strong>{lastWorkData.behavior}</strong></span>
+                  )}
+                  {lastWorkData.date && (
+                    <span className="text-blue-600">
+                      التاريخ: {new Date(lastWorkData.date).toLocaleDateString('ar-SA')}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
 
@@ -808,9 +915,33 @@ const AddStudentWork = ({ student, onClose }: AddStudentWorkProps) => {
                 month: 'long', 
                 day: 'numeric' 
               })}
-              {new Date().getHours() < 18 && <span className="text-xs text-muted-foreground hidden sm:inline"> (بيانات الأمس)</span>}
             </span>
           </div>
+          {/* عرض آخر بيانات مسجلة */}
+          {lastWorkData && (lastWorkData.lastPage || lastWorkData.behavior) && (
+            <div className="mt-3 p-3 bg-blue-50 border border-blue-200 rounded-lg">
+              <p className="text-xs font-semibold text-blue-800 mb-1">📊 آخر بيانات مسجلة:</p>
+              <div className="flex flex-wrap gap-3 text-xs text-blue-700">
+                {lastWorkData.lastPage && (
+                  <span className="flex items-center gap-1">
+                    <BookOpen className="w-3 h-3" />
+                    آخر صفحة: <strong>{lastWorkData.lastPage}</strong>
+                  </span>
+                )}
+                {lastWorkData.lastGrade && (
+                  <span>التقييم: <strong>{lastWorkData.lastGrade}</strong></span>
+                )}
+                {lastWorkData.behavior && (
+                  <span>السلوك: <strong>{lastWorkData.behavior}</strong></span>
+                )}
+                {lastWorkData.date && (
+                  <span className="text-blue-600">
+                    التاريخ: {new Date(lastWorkData.date).toLocaleDateString('ar-SA')}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

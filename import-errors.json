@@ -1,0 +1,1232 @@
+{
+  "circles": {
+    "success": 0,
+    "failed": 12,
+    "errors": [
+      {
+        "circle": "تأسيس متنوع الافواج",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "تأسيس مسائي فصلي",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "تأسيس مسائي فصلي 2",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 1 الى 5 مسائي فصلي",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 1 الى 5 مسائي فصلي 2",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 6 الى 10 مسائي فصلي",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 11 الى 20 مسائي فصلي",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 21 الى الجلاء مسائي فصلي",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "تأسيس مسائي دائم",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 1 الى 5 مسائي دائم",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 6 الى 10 مسائي دائم",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      },
+      {
+        "circle": "من 11 الى الجلاء مسائي دائم",
+        "error": "Could not find the 'group' column of 'circles' in the schema cache"
+      }
+    ]
+  },
+  "teachers": {
+    "success": 0,
+    "failed": 12,
+    "errors": [
+      {
+        "teacher": "فوزي قاوجي",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "امين اطرش",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "احمد فتوح",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "احمد اعمه",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "يحيى شعيب",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "عبد الرحمن شعيب",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "منير قطاع",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "سعيد حياني",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "عبد القادر قصاب",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "عبد القادر حياني",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "نور فيض الله",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      },
+      {
+        "teacher": "أحمد عزيزي",
+        "error": "Could not find the 'circle_id' column of 'teachers' in the schema cache"
+      }
+    ]
+  },
+  "students": {
+    "success": 0,
+    "failed": 279,
+    "errors": [
+      {
+        "student": "جود صوفي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حسان  نحاس",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد عبدالخالق",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "شهم عاصي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالغني الجاتي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عقبة قيروز",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ليث دملخي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد دملخي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مصطفى دباس",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "نهاد هاكا",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد قصاص",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "براء دنبرة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "علي عزيزة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "أحمد كلالة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "إبراهيم العلي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "انس عرابي ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد كتلو ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود حميدة ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبد الله حميدة ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد عويجة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد غريبو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "طارق صابوني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن الصالح",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله وهيبة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "علي رشيد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر نطاح",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "كرم عصلة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود حسكل",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "منذر كرمان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ميار مسلماني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد بليد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "جاد منصور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سامر الأعثر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حسن دقي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "تيم ذهني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "امير حسو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "غالي ناولو ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ابراهيم ابراهيم ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد خواتمي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سلطان طرشة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "كرم وهيبة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "غيث شعشاعة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "فائز لبابيدي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد هنانو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود سلام قبنض",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "هشام اشقر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد رضا",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد زكي عبد الخالق",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد جود حلوبي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "كريم خراط",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "نجيب شيخ العشرة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "انس نجار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حسن نجار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد ورد برصة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "تيم الله بيك",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر قبلاوي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله قبلاوي ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ياسر دباغ ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد ابو شعر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ادم مركن ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالغني زبدية",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "جمال الدين قصاب",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن طحان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر خوجة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "فوزي بازرباشي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد دقي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف نداف",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد حاج ربيع",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زكريا بنا",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله شاغوري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر الخلف",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مجد الدين حيزان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد صباغ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد نصر بي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد نور دحلي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يمان مهملات",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد فاني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "رواد خبازة ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "اسلام بي ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ابراهيم البكري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "غياث مرستاني ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "بدر رسلان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر علوش علي ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد رضوان بي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد عصلة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد نذير حبو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد شوقي الصوح",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "اسعد خوجة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالغني دراو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالغني صباغ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "وليد صابوني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ياسر شيخ بساتنة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "طارق تومان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد بصطيقة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مصطفى عقاد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مصطفى فاني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد نبيل عطار ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "امير دباغ ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر عك ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ابراهيم الناشف",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد صبحي الافندي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "جمال سخيطة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ورد إسماعيل",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن العمر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد الحسين",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "صلاح عطار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "كامل قصاب",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "لطفي الامام",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد عزيزة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "وليد نقار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف شاغوري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حمزة حياني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله الناقور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد حايك",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد دليل",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ياسين عجم",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود ترمانني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سامي الأعثر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد قطايفي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالمجيد ناصر ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زكريا شعيب",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "اسلام دعبول",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد طيفور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالملك فستق",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "جمال سحسول",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "خالد عثمان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالجليل مانعي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد كرمان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سارية رناش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر مشلح",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر دايخ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد بابلي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "إبراهيم رسلان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حسين دملخي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف قصير",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "علي عزوز",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن حزين",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عدنان حبو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مروان تامر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "فراس تامر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "امين طيفور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد العمر ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن حيدر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد دوردي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن حفار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "اغيد ضبيط",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "الان رشيد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زين العابدين دويلاتي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد ملقي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "امير عكاش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "بدر صوفي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر ملقي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد جيكو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "نزار قطاية",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "إبراهيم صوان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "اكرم هلال",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ساطع شهبندر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد زين دملخي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "أحمد شامي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "علي دعبول",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود الحسن",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "وليد فحام",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود جعرور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالحي ركبي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "تيم نقار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سعد نجار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر دبلوني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زكريا قرمان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مصطفى عقاد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "باسل غزال",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد دبلوني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد مركن",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ياسر عقاد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد ميار شعشاعة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر فلاحة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر خضر ي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "إبراهيم محيميد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر فداوي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "موسى اللواج",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "شهم ركبي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حسن بابي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سامر السيد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر السيد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر حميدي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "نور صغير",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ابراهيم صباغ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "بكري مبيض",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر عاشور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "إبراهيم البركاوي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "تيم شريفة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالحميد حريري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر خندقاني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالهادي حياني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد امين نجار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زيد شيط",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله خوجة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد علي قطاية",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف خياط",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد رسلان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن اطرش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حبيب نقار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف الهيب",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "جمال مصري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مجد رناش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن اوسطة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد عويجة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد دالاتي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد خشان",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر رقية",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر مبيض",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد مصري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مصطفى عقيل",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالقادر العمر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن الخالد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد إبراهيم عموري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن خضير ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زكريا ملخ ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن تناري",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "فاروق شوك",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "بكري حياني",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زين ملاح",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالرحمن ناصر",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف عبيدو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يوسف اغا",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد حموي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "تيم هلال",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالغني إسماعيل",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن صوفي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله بادنجكي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر نقار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "رشدي جانات",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "مصطفى شحنة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "علي رشيد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عمر عوفي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "أحمد معاز",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد زين كبة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد ايمن فحام ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ياسين سلامة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود سويد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سيف الدين هنانو",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "هاشم توما",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "سمير باش آغا",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود حميدة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبد الله حميدة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبد الكريم خيزران",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عقيل خيزران",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد وجيه حمصي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "فؤاد خرافان ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد عاشور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "يزن عاشور ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمود فلاحة ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبد الحكيم سلخو ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "وليد عبد الله",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "كامل تريسي ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد جبجي ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "بشر جبجي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "نور الدين مراد",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ملاحظة نقل حسان نحاس من استاذ فوزي الى امين اطرش ان امكن",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حسن جانات",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "زين غزال",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالمجيد قدور",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "إبراهيم فحام",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد العلي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "امير شعار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ليث محمود",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد مدهوش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "ادم مركن",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالغني مدهوش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "رواد خبازة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالله دباس",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "عبدالكريم طباش",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد جليلاتي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "غيث بارودجي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد بيرقدار",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "احمد اديب العلي",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "حميد حسو ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "محمد امين بساطة",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "المتسيبين مساء ",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      },
+      {
+        "student": "وسيم كبه",
+        "error": "null value in column \"circle_id\" of relation \"students\" violates not-null constraint"
+      }
+    ]
+  }
+}

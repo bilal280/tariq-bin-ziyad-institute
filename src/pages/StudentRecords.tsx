@@ -43,6 +43,8 @@ const StudentRecords = () => {
   const [availableYears, setAvailableYears] = useState<string[]>([]);
   const [records, setRecords] = useState<StudentMonthlyRecord[] | StudentWeeklyRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [circles, setCircles] = useState<{id: string; name: string}[]>([]);
+  const [selectedCircleId, setSelectedCircleId] = useState<string>("all");
   const { toast } = useToast();
 
   const months = [
@@ -66,7 +68,7 @@ const StudentRecords = () => {
 
   useEffect(() => {
     fetchRecords();
-  }, [selectedView, selectedMonth, selectedYear]);
+  }, [selectedView, selectedMonth, selectedYear, selectedCircleId]);
 
   const fetchAvailableMonthsAndYears = async () => {
     try {
@@ -76,12 +78,14 @@ const StudentRecords = () => {
       const teacher = JSON.parse(teacherData);
 
       // جلب الحلقات
-      const { data: circles } = await supabase
+      const { data: circlesData } = await supabase
         .from('circles')
-        .select('id')
-        .eq('teacher_id', teacher.id);
+        .select('id, name')
+        .eq('teacher_id', teacher.id)
+        .order('name');
 
-      const circleIds = circles?.map(c => c.id) || [];
+      setCircles(circlesData || []);
+      const circleIds = circlesData?.map(c => c.id) || [];
       if (circleIds.length === 0) return;
 
       // جلب الطلاب
@@ -284,7 +288,12 @@ const StudentRecords = () => {
       .select('id')
       .eq('teacher_id', teacherId);
     
-    const circleIds = circlesData?.map(c => c.id) || [];
+    let circleIds = circlesData?.map(c => c.id) || [];
+    
+    // تطبيق فلتر الحلقة
+    if (selectedCircleId !== "all") {
+      circleIds = circleIds.filter(id => id === selectedCircleId);
+    }
 
     if (circleIds.length === 0) {
       return [];
@@ -499,14 +508,21 @@ const StudentRecords = () => {
     const endDateStr = today.toISOString().split('T')[0];
 
     // جلب الحلقات الخاصة بالأستاذ
-    const { data: circlesData, error: circlesError } = await supabase
+    let circlesQuery = supabase
       .from('circles')
       .select('id')
       .eq('teacher_id', teacherId);
 
+    const { data: circlesData, error: circlesError } = await circlesQuery;
+
     if (circlesError) throw circlesError;
     
-    const circleIds = circlesData?.map(c => c.id) || [];
+    let circleIds = circlesData?.map(c => c.id) || [];
+    
+    // تطبيق فلتر الحلقة إذا تم اختيار حلقة محددة
+    if (selectedCircleId !== "all") {
+      circleIds = circleIds.filter(id => id === selectedCircleId);
+    }
 
     if (circleIds.length === 0) {
       setRecords([]);
@@ -751,7 +767,12 @@ const StudentRecords = () => {
 
     if (circlesError) throw circlesError;
     
-    const circleIds = circlesData?.map(c => c.id) || [];
+    let circleIds = circlesData?.map(c => c.id) || [];
+    
+    // تطبيق فلتر الحلقة
+    if (selectedCircleId !== "all") {
+      circleIds = circleIds.filter(id => id === selectedCircleId);
+    }
 
     if (circleIds.length === 0) {
       setRecords([]);

@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { Home, Users, BookOpen, FileText, LogOut, User, Award, Menu, ClipboardList } from "lucide-react";
+import { Home, Users, BookOpen, FileText, LogOut, User, Award, Menu, ClipboardList, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -17,16 +17,17 @@ const TeacherNavbar = () => {
   const navItems = [
     { to: "/teacher", icon: Home, label: "الرئيسية", exact: true },
     { to: "/teacher/quick-entry", icon: FileText, label: "إدخال سريع", exact: false },
-    { to: "/teacher/students", icon: Users, label: "إدارة الطلاب" },
-    { to: "/teacher/activities", icon: BookOpen, label: "أعمال الحلقة" },
-    { to: "/teacher/records", icon: FileText, label: "السجلات" },
-    { to: "/teacher/exams", icon: ClipboardList, label: "إرسال طالب للاختبار" },
-    { to: "/teacher/exam-records", icon: ClipboardList, label: "سجلات الاختبارات" },
-    { to: "/teacher/parental-birr", icon: Award, label: "بر الوالدين" },
+    { to: "/teacher/students", icon: Users, label: "إدارة الطلاب", exact: false },
+    { to: "/teacher/activities", icon: BookOpen, label: "أعمال الحلقة", exact: false },
+    { to: "/teacher/records", icon: FileText, label: "السجلات", exact: false },
+    { to: "/teacher/exams", icon: ClipboardList, label: "إرسال للاختبار (قرآن)", exact: false },
+    { to: "/teacher/sharia-exams", icon: BookMarked, label: "إرسال للاختبار (شرعية)", exact: false },
+    { to: "/teacher/exam-records", icon: ClipboardList, label: "سجلات الاختبارات", exact: false },
+    { to: "/teacher/parental-birr", icon: Award, label: "بر الوالدين", exact: false },
   ];
 
   return (
-    <nav className="teacher-portal-navbar py-4 shadow-sm">
+    <nav className="teacher-portal-navbar py-4 shadow-sm" dir="rtl">
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between">
           {/* Logo & Title */}
@@ -42,17 +43,17 @@ const TeacherNavbar = () => {
 
           {/* Navigation Links */}
           {!isMobile ? (
-            <div className="flex items-center gap-6">
+            <div className="flex items-center gap-3">
             {navItems.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.exact}
                 className={({ isActive }) =>
-                  `flex items-center gap-2 px-4 py-2 rounded-lg font-semibold transition-all duration-300 ${
+                  `flex items-center gap-2 px-4 py-2.5 rounded-lg font-bold text-sm transition-all duration-300 ${
                     isActive
-                      ? "bg-white/15 text-white shadow-sm ring-1 ring-white/20"
-                      : "text-white/80 hover:text-white hover:bg-white/10"
+                      ? "bg-white text-primary shadow-lg scale-105"
+                      : "text-white/90 hover:text-white hover:bg-white/20 hover:shadow-md"
                   }`
                 }
               >
@@ -65,7 +66,7 @@ const TeacherNavbar = () => {
             <Button
               onClick={handleLogout}
               variant="outline"
-              className="flex items-center gap-2 border-white/30 bg-transparent text-white hover:bg-destructive hover:text-destructive-foreground transition-all duration-300"
+              className="flex items-center gap-2 border-white/40 bg-white/10 text-white hover:bg-red-600 hover:text-white hover:border-red-600 transition-all duration-300 font-bold"
             >
               <LogOut className="w-4 h-4" />
               خروج

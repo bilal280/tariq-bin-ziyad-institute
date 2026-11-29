@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Users, UserCheck, BookOpen, LogOut, Shield, FileText, Menu, Gift, Clock3 } from "lucide-react";
+import { Users, UserCheck, BookOpen, LogOut, Shield, FileText, Menu, Gift, Clock3, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useState } from "react";
@@ -17,7 +17,8 @@ const AdminNavbar = () => {
     { path: "/admin/teacher-attendance", label: "متابعة الأساتذة", icon: Clock3 },
     { path: "/admin/circles", label: "إدارة الحلقات", icon: BookOpen },
     { path: "/admin/records", label: "سجلات الطلاب", icon: FileText },
-    { path: "/admin/exam-records", label: "سجلات الاختبارات", icon: FileText },
+    { path: "/admin/exam-records", label: "سجلات اختبارات القرآن", icon: FileText },
+    { path: "/admin/sharia-exam-records", label: "سجلات المواد الشرعية", icon: BookMarked },
     // { path: "/admin/points-records", label: "سجلات النقاط", icon: FileText },
     { path: "/admin/points", label: "إدارة النقاط", icon: Users },
     { path: "/admin/attendance", label: "سجل الغياب", icon: UserCheck },

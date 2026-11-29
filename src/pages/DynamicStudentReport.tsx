@@ -33,23 +33,10 @@ const DynamicStudentReport = () => {
   const [loadingRecords, setLoadingRecords] = useState(false);
   const [currentStudentId, setCurrentStudentId] = useState<string | null>(null);
   
-  // دالة لتحديد التاريخ الافتراضي بناءً على الوقت الحالي (بتوقيت مكة المكرمة UTC+3)
+  // دالة لتحديد التاريخ الافتراضي (اليوم الحالي)
   const getInitialDate = () => {
-    // الحصول على الوقت بتوقيت مكة المكرمة (UTC+3)
     const now = new Date();
-    const meccaTime = new Date(now.toLocaleString('en-US', { timeZone: 'Asia/Riyadh' }));
-    const hours = meccaTime.getHours();
-    const minutes = meccaTime.getMinutes();
-    
-    // إذا كان الوقت قبل الساعة 5:30 مساءً (17:30), نعرض بيانات الأمس
-    if (hours < 17 || (hours === 17 && minutes < 30)) {
-      const yesterday = new Date(meccaTime);
-      yesterday.setDate(yesterday.getDate() - 1);
-      return yesterday.toISOString().split('T')[0];
-    }
-    
-    // بعد الساعة 5:30 مساءً (17:30), نعرض بيانات اليوم
-    return meccaTime.toISOString().split('T')[0];
+    return now.toISOString().split('T')[0];
   };
   
   const [selectedDate, setSelectedDate] = useState<string>(getInitialDate());

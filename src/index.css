@@ -8,42 +8,42 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Islamic Color Palette */
-    --background: 42 36% 97%;
-    --foreground: 172 48% 13%;
+    /* Islamic Color Palette - Tariq bin Ziyad Mosque */
+    --background: 140 50% 97%;
+    --foreground: 152 30% 15%;
 
     --card: 0 0% 100%;
-    --card-foreground: 172 48% 13%;
+    --card-foreground: 152 30% 15%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 172 48% 13%;
+    --popover-foreground: 152 30% 15%;
 
-    /* Primary - Islamic Green */
-    --primary: 172 55% 24%;
+    /* Primary - Dark Islamic Green */
+    --primary: 158 53% 25%;
     --primary-foreground: 0 0% 98%;
-    --primary-light: 169 45% 38%;
-    --primary-dark: 174 64% 13%;
+    --primary-light: 158 45% 40%;
+    --primary-dark: 158 58% 14%;
 
-    /* Secondary - Islamic Gold */
-    --secondary: 45 95% 55%;
-    --secondary-foreground: 172 48% 13%;
-    --secondary-light: 45 100% 65%;
-    --secondary-dark: 45 85% 45%;
+    /* Secondary - Gold */
+    --secondary: 45 65% 52%;
+    --secondary-foreground: 152 30% 15%;
+    --secondary-light: 45 75% 85%;
+    --secondary-dark: 45 75% 42%;
 
-    /* Accent - Islamic Blue */
-    --accent: 12 72% 52%;
-    --accent-foreground: 0 0% 98%;
-    --accent-light: 215 75% 45%;
+    /* Accent - Light Green */
+    --accent: 140 40% 92%;
+    --accent-foreground: 152 30% 15%;
+    --accent-light: 140 35% 88%;
 
-    --muted: 220 15% 92%;
-    --muted-foreground: 172 20% 42%;
+    --muted: 140 25% 92%;
+    --muted-foreground: 152 18% 45%;
 
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 220 15% 85%;
-    --input: 220 15% 90%;
-    --ring: 172 55% 24%;
+    --border: 140 20% 85%;
+    --input: 140 20% 90%;
+    --ring: 158 53% 25%;
 
     /* Islamic Design Elements */
     --gradient-islamic: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));

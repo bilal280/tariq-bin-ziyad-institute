@@ -8,15 +8,15 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import PublicLayout from "@/components/PublicLayout";
 
 const palette = {
-  primary: "#1B4B7A",
-  primaryDark: "#123758",
-  secondary: "#2FA3B0",
-  gold: "#C9A857",
-  goldLight: "#E8D49A",
-  tealLight: "#D6EBF0",
-  bg: "#F6F8F9",
-  text: "#1A2A3A",
-  textMuted: "#5B6B7A",
+  primary: "#1d604a",        // أخضر داكن إسلامي
+  primaryDark: "#103b2f",    // أخضر أغمق
+  secondary: "#2d725b",      // أخضر متوسط
+  gold: "#d4af37",           // ذهبي
+  goldLight: "#f4e4c1",      // ذهبي فاتح
+  tealLight: "#e8f5f1",      // أخضر فاتح جداً
+  bg: "#f5faf6",             // خلفية بيضاء مخضرة
+  text: "#1a2e25",           // نص أخضر داكن
+  textMuted: "#5a7a6d",      // نص رمادي مخضر
 };
 
 const PublicHome = () => {
