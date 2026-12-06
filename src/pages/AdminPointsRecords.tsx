@@ -176,8 +176,8 @@ const AdminPointsRecords = () => {
         {/* قسم المكافآت - في البداية */}
         <RewardsSection />
 
-        {/* قسم ترتيب نقاط الحماسة */}
-        <Card className="mt-8">
+        {/* قسم ترتيب نقاط الحماسة - معطل مؤقتاً */}
+        {/* <Card className="mt-8">
           <CardHeader>
             <div className="flex justify-between items-center flex-wrap gap-4">
               <CardTitle className="text-right flex items-center gap-3">
@@ -266,7 +266,7 @@ const AdminPointsRecords = () => {
               </Table>
             </div>
           </CardContent>
-        </Card>
+        </Card> */}
       </div>
     </div>
   );

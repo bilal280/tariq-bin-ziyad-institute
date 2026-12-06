@@ -9,6 +9,10 @@ const PointsSection = ({
   enthusiasmPoints
 }: PointsSectionProps) => {
 
+  // نقاط الحماسة معطلة مؤقتاً
+  return null;
+
+  /* تم تعطيل هذا القسم مؤقتاً
   return (
     <div className="islamic-card p-6 mb-6 fade-in-up">
       <div className="flex items-center gap-3 mb-6">
@@ -17,7 +21,7 @@ const PointsSection = ({
         <TrendingUp className="w-5 h-5 text-secondary animate-float" />
       </div>
       
-      {/* نقاط الحماسة فقط */}
+      {/* نقاط الحماسة فقط *\/}
       <div className="relative max-w-md mx-auto">
         <div className="bg-gradient-to-br from-secondary/10 to-secondary-light/5 rounded-2xl p-6 border border-secondary/20 hover:shadow-lg transition-all duration-300">
           <div className="flex items-center gap-3 mb-4">
@@ -39,7 +43,7 @@ const PointsSection = ({
             </div>
           </div>
           
-          {/* شارة التميز */}
+          {/* شارة التميز *\/}
           {enthusiasmPoints >= 50 && (
             <div className="absolute -top-2 -right-2">
               <div className="bg-gradient-to-r from-yellow-400 to-yellow-500 text-yellow-900 px-3 py-1 rounded-full text-xs font-bold shadow-lg animate-bounce">
@@ -50,7 +54,7 @@ const PointsSection = ({
         </div>
       </div>
       
-      {/* رسائل تحفيزية */}
+      {/* رسائل تحفيزية *\/}
       <div className="mt-4 text-center">
         {enthusiasmPoints >= 100 ? (
           <div className="text-green-600 font-semibold">
@@ -68,6 +72,7 @@ const PointsSection = ({
       </div>
     </div>
   );
+  */
 };
 
 export default PointsSection;

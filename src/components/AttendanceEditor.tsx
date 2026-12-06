@@ -123,36 +123,36 @@ const AttendanceEditor = ({ students, onAttendanceChange }: AttendanceEditorProp
         }));
       }
 
-      // إدارة نقاط الحماسة
-      if (newStatus === 'present') {
-        // إضافة نقطة حماسة واحدة عند الحضور
-        const { data: existingPoints } = await supabase
-          .from('student_points')
-          .select('*')
-          .eq('student_id', student.id)
-          .eq('date', today)
-          .eq('point_type', 'enthusiasm')
-          .maybeSingle();
+      // إدارة نقاط الحماسة - معطلة مؤقتاً
+      // if (newStatus === 'present') {
+      //   // إضافة نقطة حماسة واحدة عند الحضور
+      //   const { data: existingPoints } = await supabase
+      //     .from('student_points')
+      //     .select('*')
+      //     .eq('student_id', student.id)
+      //     .eq('date', today)
+      //     .eq('point_type', 'enthusiasm')
+      //     .maybeSingle();
 
-        if (!existingPoints) {
-          await supabase
-            .from('student_points')
-            .insert({
-              student_id: student.id,
-              date: today,
-              point_type: 'enthusiasm',
-              points: 1,
-              reason: 'حضور'
-            });
-        }
-      } else if (newStatus === 'absent') {
-        // حذف جميع نقاط الحماسة عند الغياب
-        await supabase
-          .from('student_points')
-          .delete()
-          .eq('student_id', student.id)
-          .eq('point_type', 'enthusiasm');
-      }
+      //   if (!existingPoints) {
+      //     await supabase
+      //       .from('student_points')
+      //       .insert({
+      //         student_id: student.id,
+      //         date: today,
+      //         point_type: 'enthusiasm',
+      //         points: 1,
+      //         reason: 'حضور'
+      //       });
+      //   }
+      // } else if (newStatus === 'absent') {
+      //   // حذف جميع نقاط الحماسة عند الغياب
+      //   await supabase
+      //     .from('student_points')
+      //     .delete()
+      //     .eq('student_id', student.id)
+      //     .eq('point_type', 'enthusiasm');
+      // }
 
       // نقاط الترتيب تُحسب شهرياً وليس يومياً
       // سيتم حسابها تلقائياً عند نهاية الشهر

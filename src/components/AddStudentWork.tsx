@@ -439,6 +439,9 @@ const AddStudentWork = ({ student, onClose }: AddStudentWorkProps) => {
       const validReviews = reviews.filter(r => r.part && r.grade);
       const totalHadiths = hadiths.filter(h => h.name && h.grade).length;
       
+      // استبعاد صفحات "الإعادة" من الحساب
+      const validNewRecitationsWithoutRepeat = validNewRecitations.filter(r => r.grade !== 'إعادة');
+      
       // تجميع أرقام الصفحات وتقديراتها كنص مفصول بفواصل
       const newPageNumbers = validNewRecitations.map(r => r.page).join(',');
       const newPageGrades = validNewRecitations.map(r => r.grade).join(',');
@@ -467,7 +470,7 @@ const AddStudentWork = ({ student, onClose }: AddStudentWorkProps) => {
         const { error: workError } = await supabase
           .from('student_daily_work')
           .update({
-            new_recitation_pages: (existingWork.new_recitation_pages || 0) + validNewRecitations.length,
+            new_recitation_pages: (existingWork.new_recitation_pages || 0) + validNewRecitationsWithoutRepeat.length,
             new_recitation_grade: validNewRecitations.length > 0 ? validNewRecitations[validNewRecitations.length - 1].grade : existingWork.new_recitation_grade,
             new_recitation_page_numbers: updatedNewPages,
             new_recitation_page_grades: updatedNewGrades,
@@ -490,7 +493,7 @@ const AddStudentWork = ({ student, onClose }: AddStudentWorkProps) => {
           .insert({
             student_id: student.id,
             date: today,
-            new_recitation_pages: validNewRecitations.length,
+            new_recitation_pages: validNewRecitationsWithoutRepeat.length,
             new_recitation_grade: validNewRecitations.length > 0 ? validNewRecitations[validNewRecitations.length - 1].grade : '',
             new_recitation_page_numbers: newPageNumbers,
             new_recitation_page_grades: newPageGrades,

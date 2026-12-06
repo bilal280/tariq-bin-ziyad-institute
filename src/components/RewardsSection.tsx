@@ -19,6 +19,10 @@ interface EligibleStudent {
 }
 
 const RewardsSection = () => {
+  // قسم المكافآت معطل مؤقتاً مع نقاط الحماسة
+  return null;
+
+  /* تم تعطيل هذا القسم مؤقتاً
   const [eligibleStudents, setEligibleStudents] = useState<EligibleStudent[]>([]);
   const [loading, setLoading] = useState(true);
   const [givingReward, setGivingReward] = useState<string | null>(null);
@@ -270,6 +274,7 @@ const RewardsSection = () => {
       </CardContent>
     </Card>
   );
+  */
 };
 
 export default RewardsSection;

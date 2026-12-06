@@ -47,8 +47,8 @@ interface RegularRecitation {
 interface StudentData {
   // للطلاب العاديين - دعم صفحات متعددة
   regularRecitations: RegularRecitation[];
-  reviewPages: string;
-  reviewGrade: string;
+  reviewPages: string; // للحافظ والتلاوة: أجزاء المراجعة (الماضي)
+  reviewGrade: string; // للحافظ: تقدير المراجعة
   behaviorGrade: string;
   notes: string;
   // للطلاب التمهيديين - دعم صفحات متعددة
@@ -232,18 +232,19 @@ const QuickDataEntry = () => {
     setStudentData({});
   };
 
-  // دالة لجلب آخر صفحة سمّعها كل طالب
+  // دالة لجلب آخر صفحة سمّعها كل طالب (مع استبعاد صفحات الإعادة)
   const fetchLastPages = async (students: Student[]) => {
     try {
       const lastPagesMap: Record<string, string> = {};
       
       for (const student of students) {
         if (student.level === 'تمهيدي') {
-          // للطلاب التمهيديين - جلب آخر صفحة من student_beginner_recitations
+          // للطلاب التمهيديين - جلب آخر صفحة ليست "إعادة"
           const { data } = await supabase
             .from('student_beginner_recitations')
-            .select('page_number')
+            .select('page_number, grade')
             .eq('student_id', student.id)
+            .neq('grade', 'إعادة')
             .order('date', { ascending: false })
             .order('page_number', { ascending: false })
             .limit(1)
@@ -253,21 +254,51 @@ const QuickDataEntry = () => {
             lastPagesMap[student.id] = data.page_number.toString();
           }
         } else {
-          // للطلاب العاديين - جلب آخر صفحات من student_daily_work
+          // للطلاب العاديين - جلب آخر صفحات مع تقديراتها
           const { data } = await supabase
             .from('student_daily_work')
-            .select('new_recitation_page_numbers')
+            .select('new_recitation_page_numbers, new_recitation_page_grades')
             .eq('student_id', student.id)
             .not('new_recitation_page_numbers', 'is', null)
             .order('date', { ascending: false })
-            .limit(1)
+            .limit(5)
             .maybeSingle();
           
-          if (data && data.new_recitation_page_numbers) {
-            // أخذ آخر رقم من الصفحات
+          if (data && data.new_recitation_page_numbers && data.new_recitation_page_grades) {
+            // فصل الصفحات والتقديرات
             const pages = data.new_recitation_page_numbers.split(',').map((p: string) => p.trim());
-            const lastPage = pages[pages.length - 1];
-            lastPagesMap[student.id] = lastPage;
+            const grades = data.new_recitation_page_grades.split(',').map((g: string) => g.trim());
+            
+            // البحث عن آخر صفحة ليست "إعادة"
+            let lastValidPage = null;
+            for (let i = pages.length - 1; i >= 0; i--) {
+              if (grades[i] && grades[i] !== 'إعادة') {
+                lastValidPage = pages[i];
+                break;
+              }
+            }
+            
+            // إذا لم نجد صفحة صالحة، نبحث في السجلات السابقة
+            if (!lastValidPage) {
+              const { data: olderData } = await supabase
+                .from('student_daily_work')
+                .select('new_recitation_page_numbers, new_recitation_page_grades')
+                .eq('student_id', student.id)
+                .not('new_recitation_page_numbers', 'is', null)
+                .neq('new_recitation_grade', 'إعادة')
+                .order('date', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+              
+              if (olderData && olderData.new_recitation_page_numbers) {
+                const olderPages = olderData.new_recitation_page_numbers.split(',').map((p: string) => p.trim());
+                lastValidPage = olderPages[olderPages.length - 1];
+              }
+            }
+            
+            if (lastValidPage) {
+              lastPagesMap[student.id] = lastValidPage;
+            }
           }
         }
       }
@@ -1035,32 +1066,32 @@ const QuickDataEntry = () => {
                 // لا نرمي الخطأ هنا لأن الحضور ليس حرجاً
               }
 
-              // إضافة نقطة حماسة إذا لم تكن موجودة
-              const { data: existingPoints, error: pointsSelectError } = await supabase
-                .from('student_points')
-                .select('*')
-                .eq('student_id', student.id)
-                .eq('date', today)
-                .eq('point_type', 'enthusiasm')
-                .maybeSingle();
+              // إضافة نقطة حماسة - معطلة مؤقتاً
+              // const { data: existingPoints, error: pointsSelectError } = await supabase
+              //   .from('student_points')
+              //   .select('*')
+              //   .eq('student_id', student.id)
+              //   .eq('date', today)
+              //   .eq('point_type', 'enthusiasm')
+              //   .maybeSingle();
 
-              if (pointsSelectError) {
-                console.error('Error selecting points:', pointsSelectError);
-              } else if (!existingPoints) {
-                const { error: pointsInsertError } = await supabase
-                  .from('student_points')
-                  .insert({
-                    student_id: student.id,
-                    date: today,
-                    point_type: 'enthusiasm',
-                    points: 1,
-                    reason: 'حضور'
-                  });
+              // if (pointsSelectError) {
+              //   console.error('Error selecting points:', pointsSelectError);
+              // } else if (!existingPoints) {
+              //   const { error: pointsInsertError } = await supabase
+              //     .from('student_points')
+              //     .insert({
+              //       student_id: student.id,
+              //       date: today,
+              //       point_type: 'enthusiasm',
+              //       points: 1,
+              //       reason: 'حضور'
+              //     });
 
-                if (pointsInsertError) {
-                  console.error('Error inserting points:', pointsInsertError);
-                }
-              }
+              //   if (pointsInsertError) {
+              //     console.error('Error inserting points:', pointsInsertError);
+              //   }
+              // }
             }
 
             console.log(`[✓ نجح الحفظ] الطالب التمهيدي: ${student.name}`);
@@ -1083,32 +1114,32 @@ const QuickDataEntry = () => {
               console.error('Error upserting attendance:', attendanceError);
             }
 
-            // إضافة نقطة حماسة إذا لم تكن موجودة
-            const { data: existingPoints, error: pointsSelectError } = await supabase
-              .from('student_points')
-              .select('*')
-              .eq('student_id', student.id)
-              .eq('date', today)
-              .eq('point_type', 'enthusiasm')
-              .maybeSingle();
+            // إضافة نقطة حماسة - معطلة مؤقتاً
+            // const { data: existingPoints, error: pointsSelectError } = await supabase
+            //   .from('student_points')
+            //   .select('*')
+            //   .eq('student_id', student.id)
+            //   .eq('date', today)
+            //   .eq('point_type', 'enthusiasm')
+            //   .maybeSingle();
 
-            if (pointsSelectError) {
-              console.error('Error selecting points:', pointsSelectError);
-            } else if (!existingPoints) {
-              const { error: pointsInsertError } = await supabase
-                .from('student_points')
-                .insert({
-                  student_id: student.id,
-                  date: today,
-                  point_type: 'enthusiasm',
-                  points: 1,
-                  reason: 'حضور'
-                });
+            // if (pointsSelectError) {
+            //   console.error('Error selecting points:', pointsSelectError);
+            // } else if (!existingPoints) {
+            //   const { error: pointsInsertError } = await supabase
+            //     .from('student_points')
+            //     .insert({
+            //       student_id: student.id,
+            //       date: today,
+            //       point_type: 'enthusiasm',
+            //       points: 1,
+            //       reason: 'حضور'
+            //     });
 
-              if (pointsInsertError) {
-                console.error('Error inserting points:', pointsInsertError);
-              }
-            }
+            //   if (pointsInsertError) {
+            //     console.error('Error inserting points:', pointsInsertError);
+            //   }
+            // }
           }
           
           if (!hasAnyData) {
@@ -1133,12 +1164,17 @@ const QuickDataEntry = () => {
 
           // حساب عدد الصفحات من أرقام الصفحات وتخزين التقديرات لكل صفحة
           let totalPages = 0;
+          let totalPagesWithoutRepeat = 0; // عدد الصفحات بدون الإعادة
           let allPageNumbers: string[] = [];
           let allPageGrades: string[] = []; // تقدير لكل صفحة
           
           validRecitations.forEach(rec => {
             const pages = rec.pageNumbers.split(',').map(p => p.trim()).filter(p => p);
             totalPages += pages.length;
+            // استبعاد صفحات "الإعادة" من العدد
+            if (rec.grade !== 'إعادة') {
+              totalPagesWithoutRepeat += pages.length;
+            }
             allPageNumbers = [...allPageNumbers, ...pages];
             // إضافة نفس التقدير لكل صفحة في هذا التسميع
             pages.forEach(() => {
@@ -1160,7 +1196,7 @@ const QuickDataEntry = () => {
             
             if (shouldReplace) {
               // استبدال البيانات
-              finalPages = totalPages;
+              finalPages = totalPagesWithoutRepeat;
               finalPageNumbers = pageNumbersString;
               finalPageGrades = pageGradesString;
             } else {
@@ -1169,21 +1205,19 @@ const QuickDataEntry = () => {
                 existingWork.new_recitation_page_numbers.split(',').filter((p: string) => p.trim()) : [];
               const existingGrades = existingWork.new_recitation_page_grades ?
                 existingWork.new_recitation_page_grades.split(',').filter((g: string) => g.trim()) : [];
-              finalPages = (existingWork.new_recitation_pages || 0) + totalPages;
+              finalPages = (existingWork.new_recitation_pages || 0) + totalPagesWithoutRepeat;
               finalPageNumbers = [...existingPages, ...allPageNumbers].join(',');
               finalPageGrades = [...existingGrades, ...allPageGrades].join(',');
             }
 
-            const newReviewPages = student.level === 'حافظ' && data.reviewPages ? 
+            // حفظ أرقام صفحات المراجعة (للحافظ والتلاوة)
+            const reviewPageNumbers = (student.level === 'حافظ' || student.level === 'تلاوة') && data.reviewPages ? 
+              data.reviewPages.trim() : null;
+            const newReviewPages = (student.level === 'حافظ' || student.level === 'تلاوة') && data.reviewPages ? 
               data.reviewPages.split(',').filter(p => p.trim()).length : 0;
-            
-            const finalReviewPages = shouldReplace 
+            const finalReviewPagesCount = shouldReplace 
               ? newReviewPages 
               : (existingWork.review_pages || 0) + newReviewPages;
-
-            // حفظ أرقام صفحات المراجعة
-            const reviewPageNumbers = student.level === 'حافظ' && data.reviewPages ? 
-              data.reviewPages.trim() : null;
 
             const { error: updateError } = await supabase
               .from('student_daily_work')
@@ -1192,7 +1226,7 @@ const QuickDataEntry = () => {
                 new_recitation_page_numbers: finalPageNumbers,
                 new_recitation_page_grades: finalPageGrades,
                 new_recitation_grade: allPageGrades[allPageGrades.length - 1] || existingWork.new_recitation_grade,
-                review_pages: finalReviewPages,
+                review_pages: finalReviewPagesCount,
                 review_page_numbers: shouldReplace ? reviewPageNumbers : 
                   (reviewPageNumbers ? 
                     (existingWork.review_page_numbers ? existingWork.review_page_numbers + ',' + reviewPageNumbers : reviewPageNumbers) : 
@@ -1222,8 +1256,8 @@ const QuickDataEntry = () => {
               await addBehaviorPoints(student.id, data.behaviorGrade, today);
             }
           } else {
-            // حفظ أرقام صفحات المراجعة
-            const reviewPageNumbers = student.level === 'حافظ' && data.reviewPages ? 
+            // حفظ أرقام صفحات المراجعة (للحافظ والتلاوة)
+            const reviewPageNumbers = (student.level === 'حافظ' || student.level === 'تلاوة') && data.reviewPages ? 
               data.reviewPages.trim() : null;
 
             const { error: insertError } = await supabase
@@ -1231,11 +1265,11 @@ const QuickDataEntry = () => {
               .insert({
                 student_id: student.id,
                 date: today,
-                new_recitation_pages: totalPages,
+                new_recitation_pages: totalPagesWithoutRepeat,
                 new_recitation_page_numbers: pageNumbersString,
                 new_recitation_page_grades: pageGradesString,
                 new_recitation_grade: allPageGrades[allPageGrades.length - 1] || null,
-                review_pages: student.level === 'حافظ' && data.reviewPages ? 
+                review_pages: (student.level === 'حافظ' || student.level === 'تلاوة') && data.reviewPages ? 
                   data.reviewPages.split(',').filter(p => p.trim()).length : 0,
                 review_page_numbers: reviewPageNumbers,
                 review_grade: data.reviewGrade || null,
@@ -1277,26 +1311,26 @@ const QuickDataEntry = () => {
                 date: today,
               });
 
-            // إضافة نقطة حماسة إذا لم تكن موجودة
-            const { data: existingPoints } = await supabase
-              .from('student_points')
-              .select('*')
-              .eq('student_id', student.id)
-              .eq('date', today)
-              .eq('point_type', 'enthusiasm')
-              .maybeSingle();
+            // إضافة نقطة حماسة - معطلة مؤقتاً
+            // const { data: existingPoints } = await supabase
+            //   .from('student_points')
+            //   .select('*')
+            //   .eq('student_id', student.id)
+            //   .eq('date', today)
+            //   .eq('point_type', 'enthusiasm')
+            //   .maybeSingle();
 
-            if (!existingPoints) {
-              await supabase
-                .from('student_points')
-                .insert({
-                  student_id: student.id,
-                  date: today,
-                  point_type: 'enthusiasm',
-                  points: 1,
-                  reason: 'حضور'
-                });
-            }
+            // if (!existingPoints) {
+            //   await supabase
+            //     .from('student_points')
+            //     .insert({
+            //       student_id: student.id,
+            //       date: today,
+            //       point_type: 'enthusiasm',
+            //       points: 1,
+            //       reason: 'حضور'
+            //     });
+            // }
           }
           
           if (!hasAnyData) {
@@ -1511,12 +1545,6 @@ const QuickDataEntry = () => {
               ) : null;
             })()}
 
-            {!loading && students.length > 0 && missingAttendanceCount > 0 && (
-              <div className="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="status">
-                لم تُسجّل حالة الحضور لـ {missingAttendanceCount} من الطلاب
-              </div>
-            )}
-
             {loading ? (
               <div className="text-center py-12">
                 <p className="text-muted-foreground">جاري التحميل...</p>
@@ -1525,7 +1553,7 @@ const QuickDataEntry = () => {
               // عرض الموبايل - كروت
               <div className="space-y-4">
                 {students.map((student) => (
-                  <Card key={student.id} className={`p-4 border-2 transition-all ${studentData[student.id]?.attendance ? 'hover:border-primary/50' : 'border-red-400 bg-red-50/40'}`}>
+                  <Card key={student.id} className="p-4 border transition-all hover:border-primary/50">
                     <div className="flex flex-col gap-3 mb-4 pb-3 border-b sm:flex-row sm:items-center sm:justify-between">
                       <div className="flex items-center gap-3 flex-1">
                         <Avatar className="w-10 h-10 border border-primary/20">
@@ -1784,6 +1812,20 @@ const QuickDataEntry = () => {
                             </>
                           )}
                           
+                          {student.level === 'تلاوة' && (
+                            <div>
+                              <Label className="text-sm font-semibold mb-1">أجزاء الماضي</Label>
+                              <Input
+                                type="text"
+                                placeholder="1,2,3"
+                                value={studentData[student.id]?.reviewPages || ''}
+                                onChange={(e) => updateStudentData(student.id, 'reviewPages', e.target.value)}
+                                className="text-center"
+                              />
+                              <p className="text-xs text-muted-foreground mt-1">أرقام الأجزاء مفصولة بفاصلة</p>
+                            </div>
+                          )}
+                          
                           <div>
                             <Label className="text-sm font-semibold mb-1">تقييم الأدب</Label>
                             {renderBehaviorRatingButtons(student.id)}
@@ -1814,7 +1856,7 @@ const QuickDataEntry = () => {
                       <TableHead className="text-center font-bold min-w-[120px]">الحضور</TableHead>
                       <TableHead className="text-center font-bold min-w-[100px]">التسميع</TableHead>
                       <TableHead className="text-center font-bold min-w-[120px]">التقييم</TableHead>
-                      <TableHead className="text-center font-bold min-w-[100px]">المراجعة</TableHead>
+                      <TableHead className="text-center font-bold min-w-[100px]">الماضي / المراجعة</TableHead>
                       <TableHead className="text-center font-bold min-w-[100px]">تقدير المراجعة</TableHead>
                       <TableHead className="text-center font-bold min-w-[220px]">الأدب</TableHead>
                       <TableHead className="text-center font-bold min-w-[200px]">ملاحظات</TableHead>
@@ -1822,7 +1864,7 @@ const QuickDataEntry = () => {
                   </TableHeader>
                   <TableBody>
                     {students.map((student) => (
-                      <TableRow key={student.id} className={studentData[student.id]?.attendance ? "hover:bg-muted/50" : "bg-red-50/60 hover:bg-red-50"}>
+                      <TableRow key={student.id} className="hover:bg-muted/50">
                         <TableCell className="font-semibold">
                           <div className="flex items-center gap-3 justify-between">
                             <div className="flex items-center gap-3">
@@ -2043,7 +2085,7 @@ const QuickDataEntry = () => {
                             </TableCell>
                             
                             <TableCell>
-                              {student.level === 'حافظ' ? (
+                              {student.level === 'حافظ' || student.level === 'تلاوة' ? (
                                 <Input
                                   type="text"
                                   placeholder="1,2,3"

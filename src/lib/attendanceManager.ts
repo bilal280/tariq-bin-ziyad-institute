@@ -49,56 +49,65 @@ export async function manageStudentAttendance(
       if (insertError) throw insertError;
     }
 
-    // 2. إدارة نقاط الحماسة
-    if (status === 'present') {
-      // إضافة نقطة حماسة إذا لم تكن موجودة
-      const { data: existingPoints } = await supabase
-        .from('student_points')
-        .select('*')
-        .eq('student_id', studentId)
-        .eq('date', date)
-        .eq('point_type', 'enthusiasm')
-        .maybeSingle();
+    // 2. إدارة نقاط الحماسة - معطلة مؤقتاً
+    // if (status === 'present') {
+    //   // إضافة نقطة حماسة إذا لم تكن موجودة
+    //   const { data: existingPoints } = await supabase
+    //     .from('student_points')
+    //     .select('*')
+    //     .eq('student_id', studentId)
+    //     .eq('date', date)
+    //     .eq('point_type', 'enthusiasm')
+    //     .maybeSingle();
 
-      if (!existingPoints) {
-        const { error: pointsError } = await supabase
-          .from('student_points')
-          .insert({
-            student_id: studentId,
-            date,
-            point_type: 'enthusiasm',
-            points: 1,
-            reason: 'حضور'
-          });
+    //   if (!existingPoints) {
+    //     const { error: pointsError } = await supabase
+    //       .from('student_points')
+    //       .insert({
+    //         student_id: studentId,
+    //         date,
+    //         point_type: 'enthusiasm',
+    //         points: 1,
+    //         reason: 'حضور'
+    //       });
 
-        if (pointsError) throw pointsError;
-      }
+    //     if (pointsError) throw pointsError;
+    //   }
 
-      return {
-        success: true,
-        message: 'تم تسجيل الحضور وإضافة نقطة حماسة'
-      };
-    } else {
-      // حذف جميع نقاط الحماسة التراكمية للطالب
-      const { data: deletedPoints, error: deleteError } = await supabase
-        .from('student_points')
-        .delete()
-        .eq('student_id', studentId)
-        .eq('point_type', 'enthusiasm')
-        .select();
+    //   return {
+    //     success: true,
+    //     message: 'تم تسجيل الحضور وإضافة نقطة حماسة'
+    //   };
+    // } else {
+    //   // حذف جميع نقاط الحماسة التراكمية للطالب
+    //   const { data: deletedPoints, error: deleteError } = await supabase
+    //     .from('student_points')
+    //     .delete()
+    //     .eq('student_id', studentId)
+    //     .eq('point_type', 'enthusiasm')
+    //     .select();
 
-      if (deleteError) throw deleteError;
+    //   if (deleteError) throw deleteError;
 
-      const pointsCount = deletedPoints?.length || 0;
+    //   const pointsCount = deletedPoints?.length || 0;
 
-      return {
-        success: true,
-        message: status === 'excused'
-          ? `تم تسجيل الغياب بإذن وحذف ${pointsCount} نقطة حماسة`
-          : `تم تسجيل الغياب وحذف ${pointsCount} نقطة حماسة`,
-        pointsDeleted: pointsCount
-      };
-    }
+    //   return {
+    //     success: true,
+    //     message: status === 'excused'
+    //       ? `تم تسجيل الغياب بإذن وحذف ${pointsCount} نقطة حماسة`
+    //       : `تم تسجيل الغياب وحذف ${pointsCount} نقطة حماسة`,
+    //     pointsDeleted: pointsCount
+    //   };
+    // }
+
+    return {
+      success: true,
+      message: status === 'present' 
+        ? 'تم تسجيل الحضور'
+        : status === 'excused'
+        ? 'تم تسجيل الغياب بإذن'
+        : 'تم تسجيل الغياب'
+    };
   } catch (error) {
     console.error('Error managing attendance:', error);
     return {

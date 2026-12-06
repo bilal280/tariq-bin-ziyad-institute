@@ -121,7 +121,7 @@ const PointsManagement = () => {
   };
 
   const pointTypes = [
-    { value: "enthusiasm", label: "نقاط الحماسة" },
+    // { value: "enthusiasm", label: "نقاط الحماسة" }, // معطلة مؤقتاً
     { value: "general", label: "نقاط عامة" },
     { value: "bonus", label: "نقاط إضافية" },
     { value: "penalty", label: "خصم نقاط" },
