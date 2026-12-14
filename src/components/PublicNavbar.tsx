@@ -132,14 +132,6 @@ const PublicNavbar = ({ theme, onToggleTheme }: PublicNavbarProps) => {
                 تقرير طالب
               </Button>
 
-              <Button
-                size="sm"
-                onClick={() => navigate("/login")}
-                className="hidden sm:flex bg-gradient-to-r from-primary to-primary-light text-primary-foreground hover:opacity-90"
-              >
-                دخول الأساتذة
-              </Button>
-
               {/* Mobile menu button */}
               <button
                 onClick={() => setMobileOpen(!mobileOpen)}
@@ -174,17 +166,10 @@ const PublicNavbar = ({ theme, onToggleTheme }: PublicNavbarProps) => {
                   size="sm"
                   variant="outline"
                   onClick={() => { setMobileOpen(false); setShowStudentDialog(true); }}
-                  className="flex-1"
+                  className="w-full"
                 >
                   <Search className="w-4 h-4 ml-1" />
                   تقرير طالب
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => { setMobileOpen(false); navigate("/login"); }}
-                  className="flex-1 bg-gradient-to-r from-primary to-primary-light text-primary-foreground"
-                >
-                  دخول الأساتذة
                 </Button>
               </div>
             </div>

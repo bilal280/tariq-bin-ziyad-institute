@@ -9,7 +9,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import TeacherNavbar from "@/components/TeacherNavbar";
+import ExaminerNavbar from "@/components/ExaminerNavbar";
 import ProtectedTeacherRoute from "@/components/ProtectedTeacherRoute";
+import ProtectedExaminerRoute from "@/components/ProtectedExaminerRoute";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { BookOpen, Save, UserSearch, Download, Trash2, Edit, X, Search, Filter, Send, Clock3, Play, Check, ListOrdered, RefreshCw } from "lucide-react";
@@ -94,11 +96,9 @@ interface QueueExam extends Exam {
 
 const ExamManagement = () => {
   const [circles, setCircles] = useState<Circle[]>([]);
-  const [labExaminers, setLabExaminers] = useState<LabExaminer[]>([]);
   const [students, setStudents] = useState<Student[]>([]);
   const [selectedCircleId, setSelectedCircleId] = useState("");
   const [selectedStudentId, setSelectedStudentId] = useState("");
-  const [resultLabExaminerId, setResultLabExaminerId] = useState("");
   const [selectedStudentLevel, setSelectedStudentLevel] = useState("");
   const [studentName, setStudentName] = useState("");
   const [showExamForm, setShowExamForm] = useState(false);
@@ -112,6 +112,14 @@ const ExamManagement = () => {
   const [selectedQueueExam, setSelectedQueueExam] = useState<QueueExam | null>(null);
   const [selectedShariaExam, setSelectedShariaExam] = useState<any | null>(null);
   const [loadingQueue, setLoadingQueue] = useState(false);
+  
+  // قوائم الأستاذ
+  const [teacherQuranQueue, setTeacherQuranQueue] = useState<QueueExam[]>([]);
+  const [teacherShariaQueue, setTeacherShariaQueue] = useState<any[]>([]);
+  
+  // جلب بيانات المختبر من localStorage
+  const examinerData = localStorage.getItem("examiner");
+  const loggedExaminer = examinerData ? JSON.parse(examinerData) : null;
   
   // حقول مشتركة
   const [attemptNumber, setAttemptNumber] = useState("");
@@ -225,27 +233,7 @@ const ExamManagement = () => {
 
   useEffect(() => {
     fetchCircles();
-    fetchLabExaminers();
   }, []);
-
-  const fetchLabExaminers = async () => {
-    const { data, error } = await supabase
-      .from('lab_examiners')
-      .select('id, name')
-      .order('name');
-
-    if (error) {
-      console.error('Error fetching lab examiners:', error);
-      toast({ title: "خطأ", description: "تعذر تحميل أسماء المختبرين", variant: "destructive" });
-      return;
-    }
-
-    const examiners = data || [];
-    setLabExaminers(examiners);
-    if (resultLabExaminerId && !examiners.some((examiner) => examiner.id === resultLabExaminerId)) {
-      setResultLabExaminerId("");
-    }
-  };
 
   const fetchExamQueue = useCallback(async (showLoading = true) => {
     if (showLoading) setLoadingQueue(true);
@@ -280,11 +268,58 @@ const ExamManagement = () => {
     if (showLoading) setLoadingQueue(false);
   }, [toast]);
 
+  // دالة جلب قائمة الطلاب المرسلين من الأستاذ
+  const fetchTeacherQueue = async () => {
+    setLoadingQueue(true);
+    try {
+      const teacherData = localStorage.getItem('teacher');
+      if (!teacherData) {
+        setLoadingQueue(false);
+        return;
+      }
+      const teacher = JSON.parse(teacherData);
+
+      // جلب اختبارات القرآن
+      const { data: quranData, error: quranError } = await supabase
+        .from("student_exams")
+        .select("*, students(name, level, circle_id, circles(name))")
+        .eq("teacher_name", teacher.name)
+        .in("exam_status", ["queued", "in_progress"])
+        .order("created_at", { ascending: true });
+
+      if (quranError) {
+        console.error("Error fetching teacher quran queue:", quranError);
+      } else {
+        setTeacherQuranQueue((quranData || []) as QueueExam[]);
+      }
+
+      // جلب اختبارات المواد الشرعية
+      const { data: shariaData, error: shariaError } = await supabase
+        .from("student_sharia_exams")
+        .select("*, students(name, level, circles(name))")
+        .eq("teacher_name", teacher.name)
+        .in("exam_status", ["queued", "in_progress"])
+        .order("created_at", { ascending: true });
+
+      if (shariaError) {
+        console.error("Error fetching teacher sharia queue:", shariaError);
+      } else {
+        setTeacherShariaQueue(shariaData || []);
+      }
+    } catch (error) {
+      console.error('Error in fetchTeacherQueue:', error);
+    } finally {
+      setLoadingQueue(false);
+    }
+  };
+
   useEffect(() => {
-    if (activeTab === "records" && !isExaminerView) {
+    if (activeTab === "records") {
       fetchPreviousExams();
     }
     if (activeTab === "queue" && isExaminerView) fetchExamQueue();
+    if (activeTab === "my-queue" && !isExaminerView) fetchTeacherQueue();
+    if (activeTab === "sharia-queue" && isExaminerView) fetchExamQueue();
   }, [activeTab, isExaminerView, fetchExamQueue]);
 
   useEffect(() => {
@@ -300,7 +335,8 @@ const ExamManagement = () => {
   const fetchPreviousExams = async () => {
     try {
       setLoadingExams(true);
-      const { data, error } = await supabase
+      
+      let query = supabase
         .from('student_exams')
         .select(`
           *,
@@ -313,8 +349,23 @@ const ExamManagement = () => {
             )
           )
         `)
-        .eq("exam_status", "completed")
-        .order('exam_date', { ascending: false });
+        .eq("exam_status", "completed");
+      
+      // إذا كان مختبراً، يعرض فقط اختباراته
+      if (isExaminerView && loggedExaminer) {
+        query = query.eq('lab_examiner_id', loggedExaminer.id);
+      }
+      
+      // إذا كان أستاذاً، يعرض فقط اختبارات طلابه
+      if (!isExaminerView) {
+        const teacherData = localStorage.getItem('teacher');
+        if (teacherData) {
+          const teacher = JSON.parse(teacherData);
+          query = query.eq('teacher_name', teacher.name);
+        }
+      }
+      
+      const { data, error } = await query.order('exam_date', { ascending: false });
 
       if (error) throw error;
 
@@ -429,8 +480,8 @@ const ExamManagement = () => {
   };
 
   const filteredExams = previousExams.filter(exam => {
-    // فلترة حسب الحلقة
-    const circleMatch = filterCircleId === "all" || exam.circle_id === filterCircleId;
+    // فلترة حسب الحلقة (للأستاذ فقط)
+    const circleMatch = isExaminerView || filterCircleId === "all" || exam.circle_id === filterCircleId;
     
     // فلترة حسب البحث (الاسم)
     const searchMatch = !searchQuery || 
@@ -709,28 +760,17 @@ const ExamManagement = () => {
   };
 
   const selectQueueExam = async (exam: QueueExam) => {
-    if (!isExaminerView) {
-      return;
-    }
-
-    if (!resultLabExaminerId) {
-      toast({ title: "اختر اسم المختبر", description: "حدد اسمك في نموذج تسجيل النتيجة قبل بدء الاختبار", variant: "destructive" });
+    if (!isExaminerView || !loggedExaminer) {
       return;
     }
 
     if (exam.exam_status === "queued") {
-      const labExaminer = labExaminers.find((examiner) => examiner.id === resultLabExaminerId);
-      if (!labExaminer) {
-        toast({ title: "اسم مختبر غير صالح", description: "حدّث الصفحة واختر اسمًا من القائمة", variant: "destructive" });
-        return;
-      }
-
       const { data, error } = await supabase
         .from("student_exams")
         .update({
           exam_status: "in_progress",
-          lab_examiner_id: labExaminer.id,
-          lab_examiner_name: labExaminer.name,
+          lab_examiner_id: loggedExaminer.id,
+          lab_examiner_name: loggedExaminer.name,
         })
         .eq("id", exam.id)
         .eq("exam_status", "queued")
@@ -741,8 +781,8 @@ const ExamManagement = () => {
         await fetchExamQueue();
         return;
       }
-      exam = { ...exam, exam_status: "in_progress", lab_examiner_id: labExaminer.id, lab_examiner_name: labExaminer.name };
-    } else if (exam.exam_status !== "in_progress" || exam.lab_examiner_id !== resultLabExaminerId) {
+      exam = { ...exam, exam_status: "in_progress", lab_examiner_id: loggedExaminer.id, lab_examiner_name: loggedExaminer.name };
+    } else if (exam.exam_status !== "in_progress" || exam.lab_examiner_id !== loggedExaminer.id) {
       toast({
         title: "الطالب قيد الاختبار",
         description: `بدأ المختبر ${exam.lab_examiner_name || "الآخر"} اختبار هذا الطالب بالفعل`,
@@ -773,14 +813,14 @@ const ExamManagement = () => {
   };
 
   const releaseQueueExam = async () => {
-    if (!selectedQueueExam) return;
+    if (!selectedQueueExam || !loggedExaminer) return;
 
     const { data, error } = await supabase
       .from("student_exams")
       .update({ exam_status: "queued", lab_examiner_id: null, lab_examiner_name: null })
       .eq("id", selectedQueueExam.id)
       .eq("exam_status", "in_progress")
-      .eq("lab_examiner_id", resultLabExaminerId)
+      .eq("lab_examiner_id", loggedExaminer.id)
       .select("id")
       .maybeSingle();
 
@@ -795,25 +835,23 @@ const ExamManagement = () => {
 
   // دوال المواد الشرعية
   const selectShariaExam = async (exam: any) => {
-    if (!resultLabExaminerId) {
-      toast({ title: "تنبيه", description: "يرجى اختيار اسم المختبِر أولاً", variant: "destructive" });
+    if (!loggedExaminer) {
+      toast({ title: "تنبيه", description: "خطأ في تسجيل الدخول", variant: "destructive" });
       return;
     }
 
-    if (exam.exam_status === 'in_progress' && exam.lab_examiner_id !== resultLabExaminerId) {
+    if (exam.exam_status === 'in_progress' && exam.lab_examiner_id !== loggedExaminer.id) {
       toast({ title: "اختبار قيد التنفيذ", description: "هذا الاختبار يتم تسجيله من مختبر آخر", variant: "destructive" });
       return;
     }
 
     if (exam.exam_status === 'queued') {
-      const labExaminer = labExaminers.find(e => e.id === resultLabExaminerId);
-      
       const { error } = await supabase
         .from('student_sharia_exams')
         .update({
           exam_status: 'in_progress',
-          lab_examiner_id: resultLabExaminerId,
-          lab_examiner_name: labExaminer?.name
+          lab_examiner_id: loggedExaminer.id,
+          lab_examiner_name: loggedExaminer.name
         })
         .eq('id', exam.id)
         .eq('exam_status', 'queued');
@@ -824,8 +862,8 @@ const ExamManagement = () => {
       }
 
       exam.exam_status = 'in_progress';
-      exam.lab_examiner_id = resultLabExaminerId;
-      exam.lab_examiner_name = labExaminer?.name || null;
+      exam.lab_examiner_id = loggedExaminer.id;
+      exam.lab_examiner_name = loggedExaminer.name;
     }
 
     setSelectedShariaExam(exam);
@@ -835,14 +873,14 @@ const ExamManagement = () => {
   };
 
   const releaseShariaExam = async () => {
-    if (!selectedShariaExam) return;
+    if (!selectedShariaExam || !loggedExaminer) return;
 
     const { error } = await supabase
       .from('student_sharia_exams')
       .update({ exam_status: 'queued', lab_examiner_id: null, lab_examiner_name: null })
       .eq('id', selectedShariaExam.id)
       .eq('exam_status', 'in_progress')
-      .eq('lab_examiner_id', resultLabExaminerId);
+      .eq('lab_examiner_id', loggedExaminer.id);
 
     if (error) {
       toast({ title: "خطأ", description: "فشل في إعادة الاختبار", variant: "destructive" });
@@ -900,9 +938,8 @@ const ExamManagement = () => {
 
   const saveQueueResult = async (event: React.FormEvent) => {
     event.preventDefault();
-    const labExaminer = labExaminers.find((examiner) => examiner.id === resultLabExaminerId);
-    if (!isExaminerView || !selectedQueueExam || !labExaminer || selectedQueueExam.lab_examiner_id !== resultLabExaminerId) {
-      toast({ title: "اختر اسم المختبر", description: "يجب اختيار اسم المختبر الذي أجرى الاختبار", variant: "destructive" });
+    if (!isExaminerView || !selectedQueueExam || !loggedExaminer || selectedQueueExam.lab_examiner_id !== loggedExaminer.id) {
+      toast({ title: "خطأ في المصادقة", description: "يرجى تسجيل الدخول مجدداً", variant: "destructive" });
       return;
     }
 
@@ -916,8 +953,8 @@ const ExamManagement = () => {
       .from("student_exams")
       .update({
         exam_status: "completed",
-        lab_examiner_id: labExaminer.id,
-        lab_examiner_name: labExaminer.name,
+        lab_examiner_id: loggedExaminer.id,
+        lab_examiner_name: loggedExaminer.name,
         exam_score: Number(examScore),
         grade,
         tajweed_score: tajweedScore ? Number(tajweedScore) : null,
@@ -928,7 +965,7 @@ const ExamManagement = () => {
       })
       .eq("id", selectedQueueExam.id)
       .eq("exam_status", "in_progress")
-      .eq("lab_examiner_id", resultLabExaminerId)
+      .eq("lab_examiner_id", loggedExaminer.id)
       .select("id")
       .maybeSingle();
 
@@ -950,9 +987,58 @@ const ExamManagement = () => {
     if (activeTab === "records") fetchPreviousExams();
   };
 
+  // دالة حذف اختبار من الدور
+  const deleteFromQueue = async (examId: string, examType: 'quran' | 'sharia') => {
+    if (!window.confirm("هل أنت متأكد من إخراج هذا الطالب من دور الاختبارات؟")) {
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const tableName = examType === 'quran' ? 'student_exams' : 'student_sharia_exams';
+      
+      const { error } = await supabase
+        .from(tableName)
+        .delete()
+        .eq('id', examId)
+        .in('exam_status', ['queued', 'in_progress']);
+
+      if (error) throw error;
+
+      toast({
+        title: "تم الحذف",
+        description: "تم إخراج الطالب من دور الاختبارات بنجاح",
+      });
+
+      // إعادة تحميل القائمة المناسبة
+      if (isExaminerView) {
+        await fetchExamQueue();
+      } else {
+        await fetchTeacherQueue();
+      }
+      
+      // إلغاء التحديد إذا كان هذا الاختبار محدداً
+      if (examType === 'quran' && selectedQueueExam?.id === examId) {
+        setSelectedQueueExam(null);
+      }
+      if (examType === 'sharia' && selectedShariaExam?.id === examId) {
+        setSelectedShariaExam(null);
+      }
+    } catch (error) {
+      console.error('Error deleting exam:', error);
+      toast({
+        title: "خطأ",
+        description: "فشل في حذف الاختبار من الدور",
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const pageContent = (
       <div className="min-h-screen bg-gradient-to-br from-background via-muted/30 to-background">
-        <TeacherNavbar />
+        {isExaminerView ? <ExaminerNavbar /> : <TeacherNavbar />}
         <main className="container mx-auto px-4 py-8 max-w-4xl">
           <div className="islamic-card p-6 mb-8 text-center fade-in-up">
             <BookOpen className="w-12 h-12 text-primary mx-auto mb-4" />
@@ -965,14 +1051,18 @@ const ExamManagement = () => {
           </div>
 
           <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl" className="space-y-6">
-            <TabsList className={`grid w-full ${isExaminerView ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            <TabsList className={`grid w-full ${isExaminerView ? 'grid-cols-3' : 'grid-cols-2'}`}>
               {isExaminerView ? (
                 <>
                   <TabsTrigger value="queue">دور اختبارات القرآن</TabsTrigger>
                   <TabsTrigger value="sharia-queue">دور المواد الشرعية</TabsTrigger>
+                  <TabsTrigger value="records">سجلات الاختبارات</TabsTrigger>
                 </>
               ) : (
-                <TabsTrigger value="new">إرسال طالب للاختبار</TabsTrigger>
+                <>
+                  <TabsTrigger value="new">إرسال طالب للاختبار</TabsTrigger>
+                  <TabsTrigger value="my-queue">طلابي في الدور</TabsTrigger>
+                </>
               )}
             </TabsList>
 
@@ -1385,6 +1475,120 @@ const ExamManagement = () => {
               )}
             </TabsContent>}
 
+            {/* تبويب طلاب الأستاذ في الدور */}
+            {!isExaminerView && <TabsContent value="my-queue" className="space-y-4">
+              <Card>
+                <CardHeader>
+                  <div className="flex items-center justify-between">
+                    <CardTitle>طلابي في دور الاختبارات</CardTitle>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={fetchTeacherQueue}
+                      disabled={loadingQueue}
+                    >
+                      <RefreshCw className={`h-4 w-4 ml-2 ${loadingQueue ? 'animate-spin' : ''}`} />
+                      تحديث
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  {/* اختبارات القرآن */}
+                  <div>
+                    <h3 className="text-lg font-bold mb-3 text-primary">اختبارات القرآن</h3>
+                    {loadingQueue ? (
+                      <p className="text-center text-muted-foreground py-4">جارٍ التحميل...</p>
+                    ) : teacherQuranQueue.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-4">لا توجد اختبارات قرآن في الدور</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {teacherQuranQueue.map((exam, index) => (
+                          <div key={exam.id} className="flex items-center justify-between p-3 border rounded-lg bg-muted/30">
+                            <div className="flex items-center gap-3">
+                              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-white">
+                                {index + 1}
+                              </span>
+                              <div>
+                                <p className="font-bold">{exam.students?.name}</p>
+                                <p className="text-sm text-muted-foreground">
+                                  {getExamDisplayName(exam, exam.students?.level || "")}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className={`px-2 py-1 rounded-md text-xs font-semibold ${
+                                exam.exam_status === "in_progress" 
+                                  ? "bg-amber-100 text-amber-800" 
+                                  : "bg-blue-100 text-blue-800"
+                              }`}>
+                                {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
+                              </span>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => deleteFromQueue(exam.id, 'quran')}
+                                className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* اختبارات المواد الشرعية */}
+                  <div>
+                    <h3 className="text-lg font-bold mb-3 text-blue-600">المواد الشرعية</h3>
+                    {loadingQueue ? (
+                      <p className="text-center text-muted-foreground py-4">جارٍ التحميل...</p>
+                    ) : teacherShariaQueue.length === 0 ? (
+                      <p className="text-center text-muted-foreground py-4">لا توجد اختبارات شرعية في الدور</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {teacherShariaQueue.map((exam, index) => {
+                          const subjectInfo = getShariaSubject(exam.subject_id);
+                          return (
+                            <div key={exam.id} className="flex items-center justify-between p-3 border rounded-lg bg-blue-50/30">
+                              <div className="flex items-center gap-3">
+                                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white">
+                                  {index + 1}
+                                </span>
+                                <div>
+                                  <p className="font-bold">{exam.students?.name}</p>
+                                  <p className="text-sm text-blue-600">
+                                    {subjectInfo?.displayName || exam.subject_id}
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <span className={`px-2 py-1 rounded-md text-xs font-semibold ${
+                                  exam.exam_status === "in_progress" 
+                                    ? "bg-amber-100 text-amber-800" 
+                                    : "bg-sky-100 text-sky-800"
+                                }`}>
+                                  {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
+                                </span>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => deleteFromQueue(exam.id, 'sharia')}
+                                  className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            </TabsContent>}
+
             {isExaminerView && <TabsContent value="queue" className="space-y-4">
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
                 <Card className={selectedQueueExam ? "order-2 lg:order-1" : "order-1"}>
@@ -1411,9 +1615,8 @@ const ExamManagement = () => {
                         type="button"
                         onClick={() => selectQueueExam(exam)}
                         disabled={
-                          !resultLabExaminerId ||
                           (!!selectedQueueExam && selectedQueueExam.id !== exam.id) ||
-                          (exam.exam_status === "in_progress" && exam.lab_examiner_id !== resultLabExaminerId)
+                          (exam.exam_status === "in_progress" && exam.lab_examiner_id !== loggedExaminer?.id)
                         }
                         className={`w-full rounded-lg border p-4 text-right transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${selectedQueueExam?.id === exam.id ? "border-primary bg-primary/5" : "bg-background enabled:hover:border-primary/50 enabled:hover:bg-muted/40"}`}
                       >
@@ -1425,9 +1628,25 @@ const ExamManagement = () => {
                               <p className="mt-1 text-sm font-semibold text-primary">{getExamDisplayName(exam, exam.students?.level || "")}</p>
                             </div>
                           </div>
-                          <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${exam.exam_status === "in_progress" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>
-                            {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
-                          </span>
+                          <div className="flex items-center gap-2">
+                            <span className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${exam.exam_status === "in_progress" ? "bg-amber-100 text-amber-800" : "bg-sky-100 text-sky-800"}`}>
+                              {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
+                            </span>
+                            {/* زر الحذف */}
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                deleteFromQueue(exam.id, 'quran');
+                              }}
+                              className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                              title="حذف من الدور"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </div>
                         </div>
                         <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground sm:grid-cols-4">
                           <span>الحلقة: {exam.students?.circles?.name || "غير محددة"}</span>
@@ -1448,19 +1667,6 @@ const ExamManagement = () => {
                     </div>
                   </CardHeader>
                   <CardContent>
-                    <div className="mb-4 space-y-2">
-                      <Label htmlFor="result-lab-examiner">اسم المختبر لتسجيل النتيجة *</Label>
-                      <Select value={resultLabExaminerId} onValueChange={setResultLabExaminerId} disabled={!!selectedQueueExam}>
-                        <SelectTrigger id="result-lab-examiner" className="text-right">
-                          <SelectValue placeholder={labExaminers.length === 0 ? "لا يوجد مختبرون" : "اختر اسمك"} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {labExaminers.map((examiner) => (
-                            <SelectItem key={examiner.id} value={examiner.id}>{examiner.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
                     {selectedQueueExam ? (
                       <form onSubmit={saveQueueResult} className="space-y-4">
                         <div className="rounded-lg bg-muted/60 p-3 text-right">
@@ -1520,7 +1726,8 @@ const ExamManagement = () => {
               </div>
             </TabsContent>}
 
-            {!isExaminerView && <TabsContent value="records">
+            {/* تبويب سجلات الاختبارات - متاح للجميع */}
+            <TabsContent value="records">
               <Card>
                 <CardHeader>
                   <div className="flex justify-between items-center flex-wrap gap-4">
@@ -1535,21 +1742,23 @@ const ExamManagement = () => {
                           className="text-right"
                         />
                       </div>
-                      <div className="w-64">
-                        <Select value={filterCircleId} onValueChange={setFilterCircleId}>
-                          <SelectTrigger className="text-right bg-background">
-                            <SelectValue placeholder="فلترة حسب الحلقة" />
-                          </SelectTrigger>
-                          <SelectContent className="bg-background z-50">
-                            <SelectItem value="all">جميع الحلقات</SelectItem>
-                            {circles.map((circle) => (
-                              <SelectItem key={circle.id} value={circle.id}>
-                                {circle.name}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
+                      {!isExaminerView && (
+                        <div className="w-64">
+                          <Select value={filterCircleId} onValueChange={setFilterCircleId}>
+                            <SelectTrigger className="text-right bg-background">
+                              <SelectValue placeholder="فلترة حسب الحلقة" />
+                            </SelectTrigger>
+                            <SelectContent className="bg-background z-50">
+                              <SelectItem value="all">جميع الحلقات</SelectItem>
+                              {circles.map((circle) => (
+                                <SelectItem key={circle.id} value={circle.id}>
+                                  {circle.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
@@ -1641,24 +1850,27 @@ const ExamManagement = () => {
                                 {exam.notes || '-'}
                               </TableCell>
                               <TableCell className="text-right">
-                                <div className="flex gap-2 justify-end">
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleEditClick(exam)}
-                                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                  >
-                                    <Edit className="w-4 h-4" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => handleDeleteClick(exam.id)}
-                                    className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                                  >
-                                    <Trash2 className="w-4 h-4" />
-                                  </Button>
-                                </div>
+                                {!isExaminerView && (
+                                  <div className="flex gap-2 justify-end">
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleEditClick(exam)}
+                                      className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                    >
+                                      <Edit className="w-4 h-4" />
+                                    </Button>
+                                    <Button
+                                      variant="ghost"
+                                      size="sm"
+                                      onClick={() => handleDeleteClick(exam.id)}
+                                      className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                                    >
+                                      <Trash2 className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                )}
+                                {isExaminerView && <span className="text-muted-foreground">-</span>}
                               </TableCell>
                             </TableRow>
                           ))
@@ -1668,7 +1880,7 @@ const ExamManagement = () => {
                   </div>
                 </CardContent>
               </Card>
-            </TabsContent>}
+            </TabsContent>
 
             {/* Tab اختبارات المواد الشرعية */}
             {isExaminerView && <TabsContent value="sharia-queue" className="space-y-4">
@@ -1698,9 +1910,8 @@ const ExamManagement = () => {
                       shariaExamQueue.map((exam, index) => {
                         const subjectInfo = getShariaSubject(exam.subject_id);
                         const isDisabled =
-                          !resultLabExaminerId ||
                           (!!selectedShariaExam && selectedShariaExam.id !== exam.id) ||
-                          (exam.exam_status === "in_progress" && exam.lab_examiner_id !== resultLabExaminerId);
+                          (exam.exam_status === "in_progress" && exam.lab_examiner_id !== loggedExaminer?.id);
 
                         return (
                           <button
@@ -1726,15 +1937,31 @@ const ExamManagement = () => {
                                   </p>
                                 </div>
                               </div>
-                              <span
-                                className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${
-                                  exam.exam_status === "in_progress"
-                                    ? "bg-amber-100 text-amber-800"
-                                    : "bg-sky-100 text-sky-800"
-                                }`}
-                              >
-                                {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
-                              </span>
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${
+                                    exam.exam_status === "in_progress"
+                                      ? "bg-amber-100 text-amber-800"
+                                      : "bg-sky-100 text-sky-800"
+                                  }`}
+                                >
+                                  {exam.exam_status === "in_progress" ? "قيد الاختبار" : "بانتظار البدء"}
+                                </span>
+                                {/* زر الحذف */}
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    deleteFromQueue(exam.id, 'sharia');
+                                  }}
+                                  className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                  title="حذف من الدور"
+                                >
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
                             <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-muted-foreground">
                               <span>الحلقة: {exam.students?.circles?.name || "غير محددة"}</span>
@@ -2013,7 +2240,7 @@ const ExamManagement = () => {
       </div>
   );
 
-  return isExaminerView ? pageContent : <ProtectedTeacherRoute>{pageContent}</ProtectedTeacherRoute>;
+  return isExaminerView ? <ProtectedExaminerRoute>{pageContent}</ProtectedExaminerRoute> : <ProtectedTeacherRoute>{pageContent}</ProtectedTeacherRoute>;
 };
 
 export default ExamManagement;

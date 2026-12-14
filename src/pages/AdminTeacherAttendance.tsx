@@ -82,6 +82,8 @@ const AdminTeacherAttendance = () => {
   const [monthlyRecords, setMonthlyRecords] = useState<AttendanceRecord[]>([]);
   const [activeSection, setActiveSection] = useState<Section>("cohorts");
   const [selectedCohort, setSelectedCohort] = useState<number | null>(null);
+  const [dailyFilterCohort, setDailyFilterCohort] = useState<number | "all">("all");
+  const [monthlyFilterCohort, setMonthlyFilterCohort] = useState<number | "all">("all");
   const [selectedDate, setSelectedDate] = useState(getLocalDate(new Date()));
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonth());
   const [draftTimes, setDraftTimes] = useState<Record<string, string>>({});
@@ -414,7 +416,26 @@ const AdminTeacherAttendance = () => {
                   <h2 className="text-2xl font-bold text-gray-900">السجل اليومي لجميع الأساتذة</h2>
                   <p className="mt-1 text-sm text-gray-600">يمكن تعديل الحالة ووقت الدخول يدويًا، ويعاد حساب التأخر بالدقائق.</p>
                 </div>
-                <div className="space-y-1"><Label htmlFor="attendance-date">التاريخ</Label><Input id="attendance-date" type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} className="w-44" /></div>
+                <div className="flex gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="daily-cohort-filter">الفوج</Label>
+                    <Select value={String(dailyFilterCohort)} onValueChange={(value) => setDailyFilterCohort(value === "all" ? "all" : Number(value))}>
+                      <SelectTrigger id="daily-cohort-filter" className="w-40">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">جميع الأفواج</SelectItem>
+                        {cohorts.map((cohort) => (
+                          <SelectItem key={cohort.id} value={String(cohort.id)}>{cohort.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="attendance-date">التاريخ</Label>
+                    <Input id="attendance-date" type="date" value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} className="w-44" />
+                  </div>
+                </div>
               </div>
 
               {loadingTeachers || loadingDaily ? (
@@ -422,7 +443,9 @@ const AdminTeacherAttendance = () => {
               ) : teachers.length === 0 ? (
                 <Card><CardContent className="py-8 text-center text-gray-500">لا يوجد أساتذة مرتبطون بحلقات.</CardContent></Card>
               ) : (
-                cohorts.map((cohort) => {
+                cohorts
+                  .filter((cohort) => dailyFilterCohort === "all" || cohort.id === dailyFilterCohort)
+                  .map((cohort) => {
                   const cohortTeachersDaily = teachers.filter((t) => t.cohort === cohort.id);
                   if (cohortTeachersDaily.length === 0) return null;
                   
@@ -513,7 +536,26 @@ const AdminTeacherAttendance = () => {
                   <h2 className="text-2xl font-bold text-gray-900">التقرير الشهري للأساتذة</h2>
                   <p className="mt-1 text-sm text-gray-600">الإجماليات محسوبة من سجلات الحضور اليومية نفسها.</p>
                 </div>
-                <div className="space-y-1"><Label htmlFor="attendance-month">الشهر</Label><Input id="attendance-month" type="month" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} className="w-44" /></div>
+                <div className="flex gap-3">
+                  <div className="space-y-1">
+                    <Label htmlFor="monthly-cohort-filter">الفوج</Label>
+                    <Select value={String(monthlyFilterCohort)} onValueChange={(value) => setMonthlyFilterCohort(value === "all" ? "all" : Number(value))}>
+                      <SelectTrigger id="monthly-cohort-filter" className="w-40">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">جميع الأفواج</SelectItem>
+                        {cohorts.map((cohort) => (
+                          <SelectItem key={cohort.id} value={String(cohort.id)}>{cohort.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label htmlFor="attendance-month">الشهر</Label>
+                    <Input id="attendance-month" type="month" value={selectedMonth} onChange={(event) => setSelectedMonth(event.target.value)} className="w-44" />
+                  </div>
+                </div>
               </div>
 
               {loadingTeachers || loadingMonthly ? (
@@ -521,7 +563,9 @@ const AdminTeacherAttendance = () => {
               ) : monthlyReport.length === 0 ? (
                 <Card><CardContent className="py-8 text-center text-gray-500">لا يوجد أساتذة لعرض التقرير.</CardContent></Card>
               ) : (
-                cohorts.map((cohort) => {
+                cohorts
+                  .filter((cohort) => monthlyFilterCohort === "all" || cohort.id === monthlyFilterCohort)
+                  .map((cohort) => {
                   const cohortMonthly = monthlyReport.filter((r) => r.cohort === cohort.id);
                   if (cohortMonthly.length === 0) return null;
                   

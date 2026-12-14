@@ -12,6 +12,7 @@ import TeacherExamRecords from "./pages/TeacherExamRecords";
 import ShariaExamManagement from "./pages/ShariaExamManagement";
 
 import Login from "./pages/Login";
+import ExaminerLogin from "./pages/ExaminerLogin";
 import PublicHome from "./pages/PublicHome";
 import About from "./pages/About";
 import Gallery from "./pages/Gallery";
@@ -78,6 +79,7 @@ const App = () => (
           <Route path="/teacher/sharia-exams" element={<ShariaExamManagement />} />
           <Route path="/teacher/parental-birr" element={<MonthlyReview />} />
           <Route path="/teacher/monthly-review" element={<MonthlyReview />} />
+          <Route path="/examiner-login" element={<ExaminerLogin />} />
           <Route path="/examiner" element={<ExamManagement />} />
           
           {/* صفحات الأدمن */}
